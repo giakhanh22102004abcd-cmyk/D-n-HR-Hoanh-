@@ -4,21 +4,11 @@
 .start-card .card-body{padding:22px}
 .start-card h3{margin:0 0 6px;font-size:19px}
 .start-card .lead{margin:0 0 16px;color:var(--mu);max-width:62ch}
-.flow{list-style:none;margin:0 0 18px;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
-.flow li{position:relative;border:1px solid var(--line);border-top:3px solid var(--k,var(--pri));border-radius:10px;padding:12px 14px 13px;background:#fbfaf7}
-.flow li+li::before{content:"";position:absolute;left:-17px;top:50%;width:10px;height:10px;border-top:2px solid var(--edge);border-right:2px solid var(--edge);transform:translateY(-50%) rotate(45deg)}
-.flow .step{display:block;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--k,var(--pri))}
-.flow b{display:block;font-size:15px;margin-top:2px;color:var(--text)}
-.flow span{display:block;font-size:14px;color:var(--mu);margin-top:4px;line-height:1.5}
 .store-line{display:flex;align-items:flex-start;gap:8px;margin:14px 0 0;font-size:13.5px;color:var(--mu)}
 .store-line .dot{width:8px;height:8px;border-radius:50%;background:var(--green);flex:none;margin-top:7px}
 .store-line.warn .dot{background:var(--amber)}
 .online-note{margin-bottom:16px}
 .online-note b{color:inherit}
-@media (max-width:860px){
-  .flow{grid-template-columns:1fr;gap:16px}
-  .flow li+li::before{left:50%;top:-12px;transform:translateX(-50%) rotate(135deg)}
-}
 /* trang Claude: không có nút đồng bộ tự động */
 .host-artifact #top-sync{display:none}
 /* điện thoại: thanh lọc cuộn ngang một hàng, danh sách không bị đẩy xuống */

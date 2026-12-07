@@ -83,7 +83,7 @@ TTS Manager thay việc dò tay hằng ngày của bộ phận Nhân sự khi th
 | **Đầu vào** | Danh sách dán thẳng từ Google Sheet hoặc Excel, cùng các cột với bảng của bản máy tính (kể cả Team, Trường, Ngành, diện Trường); file CSV; hoặc nhập tay. Ô ngày luôn ở dạng ngày/tháng/năm, máy cài tiếng Anh cũng vậy |
 | **Đầu ra** | Như bản máy tính: ngày kết thúc, trạng thái, việc cần làm, dự báo. Thêm: danh sách sao chép để dán lại vào Sheet; tệp lịch `.ics` có ngày vào làm, ngày kết thúc và giờ nhắc 9 giờ sáng, mở được bằng Outlook, Google Calendar, Lịch iPhone |
 | **Cách dùng** | Mở trang → "Dùng thử 11 hồ sơ mẫu", hoặc "Nhập từ Google Sheet" rồi dán (Ctrl+V). Muốn được nhắc khi không mở trang: Thông báo → "Thêm vào lịch" |
-| **Lưu ở đâu** | Trên Claude: lưu riêng theo tài khoản, mở máy khác vẫn thấy; trước khi lưu, trang gộp với bản vừa lưu ở tab hoặc máy khác theo từng hồ sơ. Chạy thư mục `web/` trên máy: lưu trong trình duyệt |
+| **Lưu ở đâu** | Trên Claude: lưu riêng theo tài khoản, mở máy khác vẫn thấy. Mở nhiều tab hoặc nhiều máy: nơi khác vừa lưu thì trang cập nhật ngay; mỗi lúc chỉ một nơi được ghi; hai nơi sửa hai ô khác nhau của cùng một hồ sơ thì giữ cả hai, cùng sửa một ô thì lấy bản sửa sau. Chạy thư mục `web/` trên máy: lưu trong trình duyệt |
 
 **Kiểm thử** (trên bản giả lập tài khoản ở máy, 12/2026):
 
@@ -92,9 +92,12 @@ TTS Manager thay việc dò tay hằng ngày của bộ phận Nhân sự khi th
 - Tệp lịch: 16 sự kiện, 16 lời nhắc, dòng không quá 75 byte theo chuẩn iCalendar (RFC 5545).
 - Hai tab cùng thêm hồ sơ: cả hai hồ sơ đều còn; hồ sơ xoá ở tab này thì tab kia cũng mất.
 - Lỗi tìm ra khi kiểm thử: hai tab xếp danh sách khác thứ tự từng lưu đè qua lại mỗi 30 giây; đã sửa để chỉ lưu khi có hồ sơ, ngày nghỉ hay cài đặt mới hơn.
-- Chưa thử trên trang Claude thật bằng hai máy, chưa nhập tệp lịch vào từng ứng dụng lịch.
+- Hai tab sửa hai ô khác nhau của cùng một hồ sơ, một tab bị giữ giữa lúc ghi quá 15 giây (khóa ghi hết hạn): cả hai thay đổi đều còn, kho chỉ còn mục lục và một ô dữ liệu.
+- Hai tab cùng sửa một ô: bản sửa sau thắng ở cả hai tab. Tab kia thấy thay đổi sau chưa tới 2 giây; để yên 12 giây thì không ghi lần nào.
+- Lỗi tìm ra khi kiểm thử lần hai: bản đầu ghi luân phiên vào hai ô cố định, khi khóa hết hạn giữa lúc ghi thì tab chậm ghi đè lên bản tab kia vừa lưu và làm mất một thay đổi. Đã đổi sang mỗi lần lưu một ô mới và đọc lại mục lục ngay trước khi đổi; thử lại thì không mất.
+- Chưa thử trên trang Claude thật bằng hai máy (cách nền tảng báo thay đổi và cấp khóa mới theo tài liệu), chưa nhập tệp lịch vào từng ứng dụng lịch.
 
-**Phần riêng của bản web:** [`web/boot.js`](web/boot.js) chọn nơi lưu, nén dữ liệu, ghi luân phiên hai ô để mất mạng giữa chừng vẫn còn bản cũ, và gộp dữ liệu giữa các tab; [`web/vn-date.js`](web/vn-date.js) làm ô ngày dạng ngày/tháng/năm. Giao diện và lõi tính dùng lại của bản máy tính, sửa thêm cho bản web.
+**Phần riêng của bản web:** [`web/boot.js`](web/boot.js) chọn nơi lưu, nén dữ liệu, giữ khóa ghi ngắn hạn, mỗi lần lưu ghi vào một ô mới rồi mới đổi mục lục (mất mạng giữa chừng vẫn còn bản cũ), và nhận thay đổi từ tab hoặc máy khác ngay khi có; hàm gộp ba chiều theo từng ô của hồ sơ (`TTSAbsorb`) nằm trong [`web/app.js`](web/app.js); [`web/vn-date.js`](web/vn-date.js) làm ô ngày dạng ngày/tháng/năm. Giao diện và lõi tính dùng lại của bản máy tính, sửa thêm cho bản web.
 
 ## 7. Phương pháp và kiến trúc
 
@@ -102,7 +105,7 @@ TTS Manager thay việc dò tay hằng ngày của bộ phận Nhân sự khi th
 - **Lõi tính (JavaScript):** dùng chung cho ứng dụng và Sheet.
 - **Ứng dụng Go:** máy chủ cục bộ, lưu dữ liệu, cổng Wi-Fi cho điện thoại.
 - **Giao diện:** HTML, CSS, JavaScript thuần.
-- **Bản web:** cùng giao diện và lõi tính; lưu theo tài khoản Claude hoặc trên trình duyệt; trao đổi với Google Sheet bằng sao chép, dán.
+- **Bản web:** cùng giao diện và lõi tính; lưu theo tài khoản Claude hoặc trên trình duyệt; trao đổi với Google Sheet bằng sao chép, dán; nhiều tab dùng chung một dữ liệu nhờ nhận thay đổi tức thì, khóa ghi ngắn hạn và gộp ba chiều theo từng ô.
 
 ## 8. Kết quả
 
@@ -122,6 +125,7 @@ TTS Manager thay việc dò tay hằng ngày của bộ phận Nhân sự khi th
 - Điện thoại cần chung Wi-Fi.
 - Bản Windows chưa có giao diện 2.0.
 - Bản web trên Claude không tự đồng bộ với Google Sheet (chỉ sao chép, dán) và mỗi tài khoản một dữ liệu riêng; tệp lịch là bản chụp lúc tải, danh sách đổi thì tải lại.
+- Bản web: hai nơi cùng sửa một ô thì bản sửa sau thắng, người sửa trước chưa được báo.
 
 Đánh giá nhược điểm chi tiết (nguyên nhân kỹ thuật, ảnh hưởng, hướng xử lý) nằm ở mục 7 của [bài viết trên Notion](https://www.notion.so/42dadf769ce081f6bd1bcbcb9f7084ec).
 
@@ -142,6 +146,7 @@ TTS Manager thay việc dò tay hằng ngày của bộ phận Nhân sự khi th
 6. Nielsen J. (1994). *10 Usability Heuristics for User Interface Design.* Nielsen Norman Group. [nngroup.com](https://www.nngroup.com/articles/ten-usability-heuristics/)
 7. Desruisseaux B. (2009). *RFC 5545: Internet Calendaring and Scheduling Core Object Specification (iCalendar).* IETF. [rfc-editor.org](https://www.rfc-editor.org/rfc/rfc5545)
 8. Google. *Set a spreadsheet's location and calculation settings.* [support.google.com](https://support.google.com/docs/answer/58515)
+9. Khanna S., Kunal K., Pierce B. C. (2007). *A Formal Investigation of Diff3.* FSTTCS 2007. [cis.upenn.edu](https://www.cis.upenn.edu/~sanjeev/papers/fsttcs07_diff3.pdf)
 
 Hướng dẫn đầy đủ: [docs/HUONG-DAN.md](docs/HUONG-DAN.md).
 

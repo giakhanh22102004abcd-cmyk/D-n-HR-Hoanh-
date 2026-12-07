@@ -18,7 +18,7 @@
 
 ## Tóm tắt
 
-TTS Manager thay việc dò tay hằng ngày của bộ phận Nhân sự khi theo dõi thực tập sinh. Một lõi tính dùng chung cho cả ứng dụng và Apps Script tự tính ngày kết thúc theo quy định 88 buổi (đếm theo lịch đăng ký, bỏ ngày lễ, cộng nghỉ, trừ làm bù). Google Sheet vẫn là nguồn dữ liệu chính; ứng dụng đồng bộ hai chiều, báo ai sắp kết thúc, ai thiếu hồ sơ và dự báo số thực tập sinh 12 tuần tới. Bản giao diện 2.0 (12/2026) làm lại màu sắc và bố cục để Nhân sự nhìn một lần là biết hôm nay cần làm gì. Bản web (thư mục [`web/`](web/)) chạy ngay trên trình duyệt, không cần cài đặt: dán danh sách qua lại với Google Sheet và thêm ngày vào làm, ngày kết thúc vào lịch. Lõi tính được kiểm chứng bằng một bộ tính viết độc lập trên 20.000 ca ngẫu nhiên (thư mục [`kiem-chung/`](kiem-chung/)); bản web có trang Đối chiếu để doanh nghiệp so ngày kết thúc đang ghi trong Sheet với ngày tính theo quy định.
+TTS Manager thay việc dò tay hằng ngày của bộ phận Nhân sự khi theo dõi thực tập sinh. Một lõi tính dùng chung cho cả ứng dụng và Apps Script tự tính ngày kết thúc theo quy định 88 buổi (đếm theo lịch đăng ký, bỏ ngày lễ, cộng nghỉ, trừ làm bù). Google Sheet vẫn là nguồn dữ liệu chính; ứng dụng đồng bộ hai chiều, báo ai sắp kết thúc, ai thiếu hồ sơ và dự báo số thực tập sinh 12 tuần tới. Bản giao diện 2.0 (12/2026) làm lại màu sắc và bố cục để Nhân sự nhìn một lần là biết hôm nay cần làm gì. Bản web (thư mục [`web/`](web/)) chạy ngay trên trình duyệt, không cần cài đặt: dán danh sách qua lại với Google Sheet và thêm ngày vào làm, ngày kết thúc vào lịch. Lõi tính được kiểm chứng bằng một bộ tính viết độc lập trên 20.000 ca ngẫu nhiên, ở cả bản web, bản máy tính và Code.gs (thư mục [`kiem-chung/`](kiem-chung/)); danh sách ngày lễ được đối chiếu từng ngày với văn bản. Đo trên 1.498 hồ sơ, các cách tính tay nhanh thường gặp ra sai ngày kết thúc ở 92–100% hồ sơ. Bản web có trang Đối chiếu để doanh nghiệp so ngày kết thúc đang ghi trong Sheet với ngày tính theo quy định và xem cách tính tắt nào có thể gây lệch.
 
 ## 1. Bài toán doanh nghiệp
 
@@ -57,7 +57,7 @@ TTS Manager thay việc dò tay hằng ngày của bộ phận Nhân sự khi th
 ## 4. Nguồn của quy tắc
 
 - **88 buổi, buổi sáng 8h–12h, buổi chiều 13h–17h**: quy định nội bộ của công ty, không phải quy định pháp luật; đổi được trong ứng dụng.
-- **Ngày nghỉ lễ**: căn cứ Điều 112 Bộ luật Lao động số 45/2019/QH14 ([văn bản](https://thuvienphapluat.vn/van-ban/Lao-dong-Tien-luong/Bo-Luat-lao-dong-2019-333670.aspx)). Theo khoản 3 điều này, ngày nghỉ Tết Âm lịch và Quốc khánh cụ thể do Thủ tướng quyết định từng năm, nên lịch mặc định trong ứng dụng cần được Nhân sự đối chiếu lại ở trang Ngày nghỉ lễ.
+- **Ngày nghỉ lễ**: căn cứ Điều 112 Bộ luật Lao động số 45/2019/QH14 ([văn bản](https://thuvienphapluat.vn/van-ban/Lao-dong-Tien-luong/Bo-Luat-lao-dong-2019-333670.aspx)). Danh sách mặc định theo lịch nghỉ của cán bộ, công chức; doanh nghiệp tự chọn ngày nghỉ Tết và ngày nghỉ thêm dịp Quốc khánh, nên Nhân sự cần sửa ở trang Ngày nghỉ lễ cho khớp lịch công ty. Bảng đối chiếu từng ngày với văn bản (Thông báo 9441/TB-BNV, 11483/TB-BNV, Nghị quyết 28/2026/QH16) ở [`kiem-chung/KET-QUA.md`](kiem-chung/KET-QUA.md#danh-sách-ngày-lễ-mặc-định-so-với-văn-bản). Chỗ khác lớn nhất: 31/08/2026 chỉ là ngày nghỉ hoán đổi của công chức; công ty không nghỉ ngày này mà để nguyên thì 20,2% hồ sơ trong bộ đo ra ngày kết thúc muộn hơn.
 - **Dữ liệu thực tập sinh**: lấy từ chính Google Sheet của doanh nghiệp; ứng dụng không tự tạo dữ liệu. Mọi ảnh chụp trong repo dùng dữ liệu mẫu.
 
 ## 5. Giao diện 2.0
@@ -84,7 +84,7 @@ TTS Manager thay việc dò tay hằng ngày của bộ phận Nhân sự khi th
 | **Đầu ra** | Như bản máy tính: ngày kết thúc, trạng thái, việc cần làm, dự báo. Thêm: danh sách sao chép để dán lại vào Sheet; tệp lịch `.ics` có ngày vào làm, ngày kết thúc và giờ nhắc 9 giờ sáng, mở được bằng Outlook, Google Calendar, Lịch iPhone |
 | **Cách dùng** | Mở trang → "Dùng thử 11 hồ sơ mẫu", hoặc "Nhập từ Google Sheet" rồi dán (Ctrl+V). Muốn được nhắc khi không mở trang: Thông báo → "Thêm vào lịch" |
 | **Lưu ở đâu** | Trên Claude: lưu riêng theo tài khoản, mở máy khác vẫn thấy. Mở nhiều tab hoặc nhiều máy: nơi khác vừa lưu thì trang cập nhật ngay; mỗi lúc chỉ một nơi được ghi; hai nơi sửa hai ô khác nhau của cùng một hồ sơ thì giữ cả hai, cùng sửa một ô thì lấy bản sửa sau. Chạy thư mục `web/` trên máy: lưu trong trình duyệt |
-| **Đối chiếu** | Dán danh sách đang dùng trong Google Sheet (có cột ngày kết thúc): trang báo từng dòng khớp hay ghi sớm hơn, muộn hơn quy định mấy ngày, đoán nguyên nhân (quên trừ ngày lễ, quên tính buổi nghỉ, làm bù), mở bảng cộng dồn từng tuần để tự đếm lại, tải kết quả CSV. Cùng trang: đồng hồ đo thời gian tính tay, tóm tắt cho quản lý. Thêm `#/doi-chieu/mau` vào địa chỉ trang để mở sẵn bảng mẫu |
+| **Đối chiếu** | Dán danh sách đang dùng trong Google Sheet (có cột ngày kết thúc): trang báo từng dòng khớp hay ghi sớm hơn, muộn hơn quy định mấy ngày, đoán nguyên nhân (quên trừ ngày lễ, quên tính buổi nghỉ, làm bù, ước theo số tuần, đếm từ hôm sau ngày vào làm), mở bảng cộng dồn từng tuần để tự đếm lại, tải kết quả CSV. Cùng trang: đồng hồ đo thời gian tính tay, tóm tắt cho quản lý. Thêm `#/doi-chieu/mau` vào địa chỉ trang để mở sẵn bảng mẫu |
 
 <img src="docs/screens/doi-chieu.jpg" width="900" alt="Trang Đối chiếu với bảng mẫu">
 
@@ -103,9 +103,10 @@ TTS Manager thay việc dò tay hằng ngày của bộ phận Nhân sự khi th
 **Kiểm chứng độc lập lõi tính** (thư mục [`kiem-chung/`](kiem-chung/), cách chạy lại trong [`KET-QUA.md`](kiem-chung/KET-QUA.md)):
 
 - Một bộ tính thứ hai bằng Python, viết lại từ chữ của quy tắc (không đọc mã ứng dụng), chạy cùng 20.000 ca ngẫu nhiên với lõi tính của bản web: lịch 1–14 buổi/tuần, qua hai kỳ Tết, có nghỉ, làm bù, diện Trường, người dừng giữa chừng. Hạt giống cố định nên chạy lại ra đúng bộ ca.
-- Lần đầu: ngày kết thúc 20.000/20.000 khớp, số buổi cần 20.000/20.000, số buổi đã làm 19.621/20.000. 379 ca lệch cùng một lỗi: người dừng giữa chừng, qua ngày kết thúc dự kiến thì hiện "88/88 buổi" như đã hoàn thành. Đã sửa trên bản web; chạy lại cả ba con số 20.000/20.000.
+- Lần đầu: ngày kết thúc 20.000/20.000 khớp, số buổi cần 20.000/20.000, số buổi đã làm 19.621/20.000. 379 ca lệch cùng một lỗi: người dừng giữa chừng, qua ngày kết thúc dự kiến thì hiện "88/88 buổi" như đã hoàn thành. Đã sửa ở cả bản web, bản máy tính và `apps-script/Code.gs` 1.14.1 (cùng một lõi tính); chạy lại trên bốn bản lõi tính (bản web, bản máy tính, Code.gs bản đọc được và bản gọn) cả ba con số 20.000/20.000, hai bản gốc vẫn 19.621/20.000.
 - 6 ca tính tay có lời giải từng tuần (ví dụ toàn thời gian từ 07/12/2026 kết thúc 12/02/2027 vì Tết Dương lịch và Tết Đinh Mùi): khớp 6/6.
-- Trang Đối chiếu: bảng mẫu 8 dòng (cố ý ghi sai vài dòng) báo đúng 3 khớp, 3 sớm hơn, 1 muộn hơn, 1 chưa ghi; dán lại danh sách sao chép từ chính ứng dụng thì 0 dòng lệch. Chưa chạy trên Google Sheet thật của doanh nghiệp.
+- Cách tính tay nhanh sai bao nhiêu (`cach-tinh-nhanh.py`): 6 kiểu lịch × mọi ngày vào làm 01/2026–04/2027 = 1.498 hồ sơ, so với bộ tính độc lập. Quên trừ ngày lễ: sai ngày ở 92,4% hồ sơ, lệch trung vị 5 ngày, tới 19 ngày. Ước theo số tuần: 93,5%. Đếm từ hôm sau ngày vào làm: 98,8% (luôn muộn). Quên cộng 3 buổi nghỉ, trừ 1 làm bù: 100%. Hồ sơ qua Tết sai 98,8–100% với cả bốn cách. Đây là sai số của cách tính, không phải số liệu đo trên người.
+- Trang Đối chiếu: bảng mẫu 8 dòng (cố ý ghi sai 5 dòng theo bốn cách tắt trên) báo đúng 2 khớp, 3 sớm hơn, 2 muộn hơn, 1 chưa ghi, và ghi đúng nguyên nhân có thể ở cả 5 dòng sai; dán lại danh sách sao chép từ chính ứng dụng thì 0 dòng lệch. Chưa chạy trên Google Sheet thật của doanh nghiệp.
 
 **Phần riêng của bản web:** [`web/boot.js`](web/boot.js) chọn nơi lưu, nén dữ liệu, giữ khóa ghi ngắn hạn, mỗi lần lưu ghi vào một ô mới rồi mới đổi mục lục (mất mạng giữa chừng vẫn còn bản cũ), và nhận thay đổi từ tab hoặc máy khác ngay khi có; hàm gộp ba chiều theo từng ô của hồ sơ (`TTSAbsorb`) nằm trong [`web/app.js`](web/app.js); [`web/vn-date.js`](web/vn-date.js) làm ô ngày dạng ngày/tháng/năm; trang Đối chiếu nằm trong [`web/app.js`](web/app.js) (các hàm `au…`). Giao diện và lõi tính dùng lại của bản máy tính, sửa thêm cho bản web.
 
@@ -126,8 +127,10 @@ TTS Manager thay việc dò tay hằng ngày của bộ phận Nhân sự khi th
 | Dự báo | 12 tuần, cảnh báo theo định biên |
 | Giao diện | 2.0: một hệ màu trạng thái, thanh phân bố, bảng 88 ô |
 | Bản web | không cần cài đặt; dán qua lại với Google Sheet; tệp lịch nhắc việc |
-| Độ đúng lõi tính | 20.000/20.000 ca khớp một bộ tính độc lập; 6/6 ca tính tay; tìm và sửa 1 lỗi |
-| Đối chiếu | so ngày trong Sheet với quy định, nêu dòng lệch và nguyên nhân có thể |
+| Độ đúng lõi tính | 20.000/20.000 ca khớp một bộ tính độc lập ở bản web, bản máy tính, Code.gs 1.14.1; 6/6 ca tính tay; tìm và sửa 1 lỗi |
+| Cách tính tay nhanh | sai ngày kết thúc ở 92–100% của 1.498 hồ sơ thử, lệch tới 19 ngày |
+| Ngày lễ | đối chiếu từng ngày với văn bản; chỉ ra 31/08/2026 chỉ là ngày nghỉ của công chức |
+| Đối chiếu | so ngày trong Sheet với quy định, nêu dòng lệch và nguyên nhân có thể (bốn cách tính tắt) |
 
 Chưa đo số giờ tiết kiệm ở doanh nghiệp thật nên README không nêu con số này. Doanh nghiệp tự đo bằng trang Đối chiếu: dán danh sách đang dùng để xem bao nhiêu dòng lệch, bấm đồng hồ khi tính tay vài người để biết mỗi lần rà soát tốn bao lâu. Căn cứ và cách đo ở mục 6.1 của [bài viết trên Notion](https://www.notion.so/42dadf769ce081f6bd1bcbcb9f7084ec): các đợt kiểm tra bảng tính kỹ trong doanh nghiệp tìm thấy lỗi ở ít nhất 86% số bảng (tài liệu 10).
 
@@ -140,8 +143,8 @@ Chưa đo số giờ tiết kiệm ở doanh nghiệp thật nên README không 
 - Bản Windows chưa có giao diện 2.0.
 - Bản web trên Claude không tự đồng bộ với Google Sheet (chỉ sao chép, dán) và mỗi tài khoản một dữ liệu riêng; tệp lịch là bản chụp lúc tải, danh sách đổi thì tải lại.
 - Bản web: hai nơi cùng sửa một ô thì bản sửa sau thắng, người sửa trước chưa được báo.
-- Bản máy tính và `apps-script/Code.gs` vẫn còn lỗi người dừng giữa chừng hiện đủ 88 buổi (mới sửa trên bản web).
-- Danh sách ngày lễ mặc định theo lịch của cơ quan nhà nước; doanh nghiệp tự chọn ngày nghỉ Tết trong khung luật nên cần sửa ở trang Ngày nghỉ lễ.
+- Google Sheet đang chạy Code.gs cũ cần dán lại `apps-script/Code.gs` 1.14.1 để có bản sửa lỗi người dừng giữa chừng; Code.gs 1.14.1 mới chạy qua bộ kiểm chứng, chưa thử trên Google Sheet thật.
+- Danh sách ngày lễ mặc định theo lịch công chức; doanh nghiệp tự chọn ngày nghỉ Tết và ngày nghỉ dịp Quốc khánh nên cần sửa ở trang Ngày nghỉ lễ. Giỗ Tổ 16/04/2027 tính theo âm lịch, chưa có thông báo; 27/07/2027 mới đọc qua báo.
 
 Đánh giá nhược điểm chi tiết (nguyên nhân kỹ thuật, ảnh hưởng, hướng xử lý) nằm ở mục 7 của [bài viết trên Notion](https://www.notion.so/42dadf769ce081f6bd1bcbcb9f7084ec).
 
@@ -150,7 +153,7 @@ Chưa đo số giờ tiết kiệm ở doanh nghiệp thật nên README không 
 1. Thêm đăng nhập và phân quyền.
 2. Truy cập an toàn ngoài mạng nội bộ.
 3. Dữ liệu chung cho cả nhóm Nhân sự trên bản web.
-4. Sửa lỗi người dừng giữa chừng ở bản máy tính và Code.gs; chạy bộ kiểm chứng tự động mỗi lần đổi lõi tính.
+4. Chạy bộ kiểm chứng tự động mỗi lần đổi lõi tính; cho chọn phương án nghỉ của doanh nghiệp thay vì sửa tay từng ngày lễ.
 5. Lấy số liệu đối chiếu và thời gian tính tay từ một bộ phận Nhân sự thật.
 6. Dự báo theo từng bộ phận.
 
@@ -169,6 +172,11 @@ Chưa đo số giờ tiết kiệm ở doanh nghiệp thật nên README không 
 11. Panko R. R. (2015). *What We Don't Know About Spreadsheet Errors Today.* EuSpRIG 2015. [arxiv.org](https://arxiv.org/abs/1602.02601)
 12. VOV (2025). *Thủ tướng Chính phủ đồng ý phương án nghỉ Tết Bính Ngọ 9 ngày liên tục.* [vov.vn](https://vov.vn/xa-hoi/thu-tuong-chinh-phu-dong-y-phuong-an-nghi-tet-binh-ngo-9-ngay-lien-tuc-post1237646.vov)
 13. Freivalds A. (2014). *Niebel's Methods, Standards, and Work Design*, 13th ed., chương 10 (Time Study). McGraw-Hill. [mheducation.com](https://www.mheducation.com/highered/product/niebel-s-methods-standards-work-design-niebel-freivalds/M9780073376363.html)
+14. VOV (2025). *Chính thức lịch nghỉ Tết Nguyên đán và Quốc khánh năm 2026* (Thông báo 9441/TB-BNV). [vov.vn](https://vov.vn/xa-hoi/chinh-thuc-lich-nghi-tet-nguyen-dan-va-quoc-khanh-nam-2026-post1238570.vov)
+15. VTC News (2026). *Lịch nghỉ Tết Nguyên đán Đinh Mùi 2027* (Thông báo 11483/TB-BNV). [vtcnews.vn](https://vtcnews.vn/lich-nghi-tet-nguyen-dan-dinh-mui-2027-ar1054475.html)
+16. CafeF (2026). *Bộ Nội vụ thông báo chi tiết lịch nghỉ Tết Âm lịch, Quốc khánh 2027.* [cafef.vn](https://cafef.vn/bo-noi-vu-thong-bao-chi-tiet-lich-nghi-tet-am-lich-quoc-khanh-2027-188261010120450778.chn)
+17. Quốc hội (2026). *Nghị quyết 28/2026/QH16 về phát triển văn hóa Việt Nam*, Điều 2 (24/11 nghỉ hưởng nguyên lương). [thuvienphapluat.vn](https://thuvienphapluat.vn/van-ban/Van-hoa-Xa-hoi/Nghi-quyet-28-2026-QH16-phat-trien-van-hoa-Viet-Nam-704355.aspx)
+18. CafeF (2026). *Người lao động có thêm 2 ngày nghỉ lễ hằng năm, hưởng nguyên lương* (27/7 và 24/11 vào Bộ luật Lao động). [cafef.vn](https://cafef.vn/nguoi-lao-dong-co-them-2-ngay-nghi-le-hang-nam-huong-nguyen-luong-18826112114295241.chn)
 
 Hướng dẫn đầy đủ: [docs/HUONG-DAN.md](docs/HUONG-DAN.md).
 
@@ -242,7 +250,7 @@ Giao diện web (HTML/CSS/JS thuần)  ── máy tính · iPhone · Android
 | Giao diện | HTML, CSS, JavaScript | Tổng quan, danh sách, lịch, dự báo, đồng bộ |
 | `web/` | HTML, CSS, JavaScript | Bản web: lưu theo tài khoản Claude hoặc trên trình duyệt, gộp dữ liệu giữa các tab, dán qua lại với Google Sheet, tệp lịch |
 | Kiểm thử | Node.js | Kiểm thử lõi tính và Apps Script trên Sheet giả lập |
-| `kiem-chung/` | Python, Node.js | Kiểm chứng độc lập lõi tính: 20.000 ca ngẫu nhiên và 6 ca tính tay |
+| `kiem-chung/` | Python, Node.js | Kiểm chứng độc lập lõi tính (20.000 ca ngẫu nhiên, 6 ca tính tay), đo sai số cách tính tay nhanh, bảng ngày lễ theo văn bản |
 
 ### 5. Quy tắc tính
 
@@ -262,7 +270,7 @@ Giao diện web (HTML/CSS/JS thuần)  ── máy tính · iPhone · Android
 
 **Bản web trên máy:** trong thư mục `web/`, chạy `python -m http.server 8000` rồi mở `http://localhost:8000`. Dữ liệu lưu trong trình duyệt đó.
 
-**Chạy lại kiểm chứng:** trong thư mục `kiem-chung/`, chạy `python tao-ca.py 20000 ca.json`, `node chay-loi-tinh.js ca.json ung-dung.json`, `python bo-tinh-doc-lap.py ca.json ung-dung.json ngay-le-mac-dinh.json ket-qua.json`, `node ca-tinh-tay.js`.
+**Chạy lại kiểm chứng:** trong thư mục `kiem-chung/`, chạy `python tao-ca.py 20000 ca.json`, `node chay-loi-tinh.js ca.json ung-dung.json`, `python bo-tinh-doc-lap.py ca.json ung-dung.json ngay-le-mac-dinh.json ket-qua.json`, `node ca-tinh-tay.js`, `python cach-tinh-nhanh.py ngay-le-mac-dinh.json cach-tinh-nhanh.json`. Thêm đường dẫn lõi tính khác làm tham số thứ ba của `chay-loi-tinh.js` để kiểm Code.gs: `node chay-loi-tinh.js ca.json ung-dung.json ../apps-script/Code.gs`.
 
 Hướng dẫn đầy đủ: [docs/HUONG-DAN.md](docs/HUONG-DAN.md). Bản cài đặt Windows và macOS gửi riêng theo yêu cầu.
 

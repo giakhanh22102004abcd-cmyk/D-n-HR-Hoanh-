@@ -1,0 +1,80 @@
+{
+ "quen_le": {
+  "cach": "Quên trừ ngày nghỉ lễ",
+  "so_ho_so": 1498,
+  "ti_le_sai": 92.4,
+  "ti_le_som": 92.4,
+  "lech_trung_vi_ngay": 5,
+  "lech_lon_nhat_ngay": 19,
+  "qua_tet_ti_le_sai": 100.0,
+  "khong_qua_tet_ti_le_sai": 88.7,
+  "theo_lich_ti_le_sai": {
+   "Toàn thời gian (10 buổi/tuần)": 80.9,
+   "4 ngày cả ngày (8 buổi/tuần)": 88.5,
+   "T2, T4, T6 cả ngày (6 buổi/tuần)": 91.8,
+   "Sáng T2–T6 (5 buổi/tuần)": 100.0,
+   "Chiều T2–T4 (3 buổi/tuần)": 100.0,
+   "T3, T5 cả ngày và sáng T7 (5 buổi/tuần)": 96.9
+  }
+ },
+ "quen_nghi": {
+  "cach": "Quên cộng buổi nghỉ, trừ làm bù (3 nghỉ, 1 bù)",
+  "so_ho_so": 1498,
+  "ti_le_sai": 100.0,
+  "ti_le_som": 100.0,
+  "lech_trung_vi_ngay": 2,
+  "lech_lon_nhat_ngay": 13,
+  "qua_tet_ti_le_sai": 100.0,
+  "khong_qua_tet_ti_le_sai": 100.0,
+  "theo_lich_ti_le_sai": {
+   "Toàn thời gian (10 buổi/tuần)": 100.0,
+   "4 ngày cả ngày (8 buổi/tuần)": 100.0,
+   "T2, T4, T6 cả ngày (6 buổi/tuần)": 100.0,
+   "Sáng T2–T6 (5 buổi/tuần)": 100.0,
+   "Chiều T2–T4 (3 buổi/tuần)": 100.0,
+   "T3, T5 cả ngày và sáng T7 (5 buổi/tuần)": 100.0
+  }
+ },
+ "theo_tuan": {
+  "cach": "Ước theo số tuần: vào làm + (cần ÷ buổi/tuần, làm tròn lên) tuần − 1 ngày",
+  "so_ho_so": 1498,
+  "ti_le_sai": 93.5,
+  "ti_le_som": 78.9,
+  "lech_trung_vi_ngay": 2,
+  "lech_lon_nhat_ngay": 13,
+  "qua_tet_ti_le_sai": 100.0,
+  "khong_qua_tet_ti_le_sai": 90.3,
+  "theo_lich_ti_le_sai": {
+   "Toàn thời gian (10 buổi/tuần)": 88.3,
+   "4 ngày cả ngày (8 buổi/tuần)": 92.0,
+   "T2, T4, T6 cả ngày (6 buổi/tuần)": 100.0,
+   "Sáng T2–T6 (5 buổi/tuần)": 94.8,
+   "Chiều T2–T4 (3 buổi/tuần)": 88.8,
+   "T3, T5 cả ngày và sáng T7 (5 buổi/tuần)": 100.0
+  }
+ },
+ "tu_hom_sau": {
+  "cach": "Đếm từ ngày hôm sau ngày vào làm",
+  "so_ho_so": 1498,
+  "ti_le_sai": 98.8,
+  "ti_le_som": 0.0,
+  "lech_trung_vi_ngay": 1,
+  "lech_lon_nhat_ngay": 12,
+  "qua_tet_ti_le_sai": 98.8,
+  "khong_qua_tet_ti_le_sai": 98.8,
+  "theo_lich_ti_le_sai": {
+   "Toàn thời gian (10 buổi/tuần)": 100.0,
+   "4 ngày cả ngày (8 buổi/tuần)": 100.0,
+   "T2, T4, T6 cả ngày (6 buổi/tuần)": 100.0,
+   "Sáng T2–T6 (5 buổi/tuần)": 100.0,
+   "Chiều T2–T4 (3 buổi/tuần)": 100.0,
+   "T3, T5 cả ngày và sáng T7 (5 buổi/tuần)": 90.8
+  }
+ },
+ "bo_31_08_2026": {
+  "cach": "Danh sách mặc định so với lịch doanh nghiệp không nghỉ 31/08/2026",
+  "so_ho_so": 1498,
+  "ti_le_doi": 20.2,
+  "lech_lon_nhat_ngay": 12
+ }
+}

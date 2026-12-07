@@ -31,7 +31,7 @@ Web quản lý thực tập sinh (TTS) chạy trên máy tính Windows (file `.e
 - Bảng màu xanh mực, nền ngà, bỏ tông tím; mỗi trạng thái một màu cố định trên mọi trang: **xanh lá** đang thực tập, **xanh ngọc** sắp onboard, **đỏ** sắp kết thúc, **vàng** thiếu dữ liệu, **xanh dương** đã xong, **xám** đã dừng.
 - Trang Tổng quan có **thanh phân bố trạng thái**: bấm vào màu để lọc danh sách.
 - Danh sách TTS có ảnh đại diện chữ cái cạnh tên; hồ sơ vẽ **88 buổi thành bảng ô** (ô xanh là buổi đã làm).
-- Chỉ đổi giao diện: cách tính, dữ liệu và **Code.gs giữ nguyên** (vẫn là 1.14.1), không cần dán lại Code.gs khi lên bản này. Bản Windows (`.exe`) chưa có giao diện 2.0.
+- Giao diện 2.0 không đổi cách tính. Bản 12/2026 sửa một lỗi của lõi tính: thực tập sinh đã dừng giữa chừng, qua ngày kết thúc dự kiến thì hiện đủ 88 buổi; nay hiện đúng số buổi tới ngày dừng. **Code.gs lên 1.14.1: dán lại Code.gs** theo bước 2–3 của mục 0 để Google Sheet tính giống app. Bản Windows (`.exe`) chưa có giao diện 2.0 và chưa có bản sửa này.
 
 ---
 
@@ -117,7 +117,7 @@ Sau đó:
 | Sắp onboard / sắp kết thúc | Trong vòng 3 / 7 ngày (đổi ở Cài đặt) |
 | Thiếu dữ liệu | Chưa có ngày onboard, hoặc chưa có lịch / số buổi mỗi tuần, hoặc diện Trường chưa có ngày kết thúc |
 
-Lịch nghỉ lễ mặc định 2026–2027 theo lịch của cán bộ, công chức (Tết Đinh Mùi 04–10/02/2027, Giỗ Tổ 16/04/2027, 30/4–1/5, Quốc khánh 02–03/09/2027, Ngày Văn hoá 24/11…). Doanh nghiệp được chọn phương án nghỉ Tết riêng, nên hãy kiểm tra và sửa ở trang **Ngày nghỉ lễ** cho khớp lịch công ty. Ngày 27/7/2027 đang để theo dự thảo luật, cần kiểm tra lại khi luật có hiệu lực.
+Lịch nghỉ lễ mặc định 2026–2027 theo lịch của cán bộ, công chức (Tết Đinh Mùi 04–10/02/2027, Giỗ Tổ 16/04/2027, 30/4–1/5, Quốc khánh 02–03/09/2027, Ngày Văn hoá 24/11…). Doanh nghiệp tự chọn ngày nghỉ Tết và ngày nghỉ thêm dịp Quốc khánh (01/9 hoặc 03/9), nên hãy kiểm tra và sửa ở trang **Ngày nghỉ lễ** cho khớp lịch công ty. Ngày 31/08/2026 chỉ là ngày nghỉ hoán đổi của công chức: công ty không nghỉ ngày này thì xoá đi. Giỗ Tổ 16/04/2027 tính theo âm lịch, chưa có thông báo; 27/7/2027 theo luật sửa đổi Bộ luật Lao động (hiệu lực 01/03/2027).
 
 ## 5. Xử lý sự cố
 

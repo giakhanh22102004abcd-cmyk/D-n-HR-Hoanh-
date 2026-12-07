@@ -89,6 +89,8 @@ function auWhy(rec, sheet, ev, ctx) {
     tries.push([t.computeEndDate(ob, g, req, ctx.hol), "chưa tính buổi nghỉ, làm bù"]);
     tries.push([t.computeEndDate(ob, g, req, none), "chưa trừ ngày lễ, chưa tính buổi nghỉ, làm bù"]);
   }
+  tries.push([t.computeEndDate(t.addDays(ob, 1), g, ev.need, ctx.hol), "đếm từ ngày hôm sau ngày vào làm"]);
+  if (t.gridCount(g) > 0) tries.push([t.addDays(ob, Math.ceil(ev.need / t.gridCount(g)) * 7 - 1), "ước theo số tuần"]);
   for (var i = 0; i < tries.length; i++) if (tries[i][0] === sheet && tries[i][0] !== ev.endDate) return tries[i][1];
   return "";
 }
@@ -134,7 +136,7 @@ function auRun(text, src, quiet) {
   auQ.rows = rows; auQ.src = src || "paste"; auQ.at = c(); auQ.text = String(text || "");
   if (!quiet) xt();
 }
-/* Bảng mẫu để xem trang hoạt động: ngày trong Sheet được cố ý ghi sai ở vài dòng (quên ngày lễ, quên buổi nghỉ, ước theo số tuần). */
+/* Bảng mẫu để xem trang hoạt động: ngày trong Sheet được cố ý ghi sai ở vài dòng (quên ngày lễ, quên buổi nghỉ, ước theo số tuần, đếm từ hôm sau). */
 function auSample(quiet) {
   var ctx = auCtx(), req = ctx.required || 88, none = {};
   var F = "T2 S+C, T3 S+C, T4 S+C, T5 S+C, T6 S+C";
@@ -144,9 +146,9 @@ function auSample(quiet) {
     ["Phạm Đức Minh", "2026-11-02", "T2 S, T3 S, T4 S, T5 S, T6 S", 4, 1, "quenNghi"],
     ["Đỗ Ngọc Lan", "2027-01-05", "T2 S+C, T4 S+C, T6 S+C", 0, 0, "dung"],
     ["Vũ Quang Huy", "2026-11-23", "T3 S+C, T5 S+C, T7 S", 0, 2, "quenNghi"],
-    ["Ngô Minh Thư", "2026-12-01", F, 0, 0, "theoTuan"],
+    ["Ngô Minh Thư", "2026-12-08", F, 0, 0, "theoTuan"],
     ["Bùi Thanh Tâm", "2027-01-12", "T2 C, T3 C, T4 C, T5 C, T6 C", 0, 0, "trong"],
-    ["Hồ Gia Bảo", "2026-12-21", "T2 S+C, T3 S+C, T5 S+C", 1, 1, "dung"]
+    ["Hồ Gia Bảo", "2026-12-21", "T2 S+C, T3 S+C, T5 S+C", 1, 1, "homSau"]
   ];
   var lines = ["Họ và tên\tNgày onboard\tLịch đăng ký\tSố buổi nghỉ\tSố buổi làm bù\tNgày kết thúc dự kiến"];
   defs.forEach(function (d) {
@@ -154,7 +156,8 @@ function auSample(quiet) {
     if (d[5] === "dung") end = t.computeEndDate(d[1], g, need, ctx.hol);
     else if (d[5] === "quenLe") end = t.computeEndDate(d[1], g, need, none);
     else if (d[5] === "quenNghi") end = t.computeEndDate(d[1], g, req, ctx.hol);
-    else if (d[5] === "theoTuan") end = t.addDays(d[1], Math.ceil(need / t.gridCount(g)) * 7 - 3);
+    else if (d[5] === "homSau") end = t.computeEndDate(t.addDays(d[1], 1), g, need, ctx.hol);
+    else if (d[5] === "theoTuan") end = t.addDays(d[1], Math.ceil(need / t.gridCount(g)) * 7 - 1);
     lines.push([d[0], t.fmtDate(d[1]), d[2], d[3], d[4], end ? t.fmtDate(end) : ""].join("\t"));
   });
   auRun(lines.join("\n"), "sample", quiet);
@@ -176,6 +179,11 @@ function auStats(rows) {
   var k = { ok: 0, early: 0, late: 0, other: 0 };
   rows.forEach(function (r0) { if (k[r0.kind] !== undefined) k[r0.kind]++; else k.other++; });
   return k;
+}
+function auWhys(rows) {
+  var n = {}, keys = [];
+  rows.forEach(function (r0) { if (r0.why) { if (!n[r0.why]) keys.push(r0.why); n[r0.why] = (n[r0.why] || 0) + 1; } });
+  return keys.map(function (k2) { return k2 + " (" + n[k2] + ")"; }).join("; ");
 }
 function auDur(sec) {
   sec = Math.max(0, Math.round(sec));
@@ -208,6 +216,8 @@ function auSumText() {
   if (auQ.rows) {
     var k = auStats(auQ.rows);
     L2.push("- Đối chiếu với Google Sheet" + (auQ.src === "sample" ? " (bảng mẫu)" : "") + " lúc " + v(auQ.at) + ": " + auQ.rows.length + " dòng, " + k.ok + " khớp, " + k.early + " ghi sớm hơn quy định, " + k.late + " ghi muộn hơn.");
+    var why = auWhys(auQ.rows);
+    if (why) L2.push("- Lý do lệch có thể: " + why + ".");
   }
   if (tm.length) {
     var avg = tm.reduce(function (a2, b2) { return a2 + b2; }, 0) / tm.length;
@@ -491,7 +501,7 @@ var t=O.notifications.items.filter(function(t){return q.nFilter==="all"||!t.read
 return'<div class="year-head"><h3>Năm '+n+' <span class="muted" style="font-weight:500;font-size:14px">· '+e[n].length+' ngày</span></h3><button class="btn btn-sm btn-ghost btn-danger" data-act="hol-del-year" data-year="'+n+'" type="button">Xoá cả năm</button></div>'+e[n].map(function(n){var e=i(n.date),s=t.weekday(n.date)>=5
 ;return'<div class="list-row" style="'+(n.date<a?"opacity:.6":"")+'"><div class="hdate">'+t.fmtDate(n.date)+"<small>"+t.DAY_NAMES[t.weekday(n.date)]+(s?" · cuối tuần":"")+'</small></div><div class="grow">'+r(n.name)+"</div>"+(e?'<span class="pill pri" title="Số TTS có lịch làm vào ngày này — đã được tự lùi ngày kết thúc">'+e+" TTS có lịch ngày này</span>":"")+'<button class="icon-btn danger" data-act="hol-del" data-date="'+n.date+'" title="Xoá ngày này" type="button">'+M("trash",17)+"</button></div>"
 }).join("")}).join(""):'<div class="empty"><div class="ic-wrap">'+M("calx",26)+"</div><h3>Chưa có ngày nghỉ lễ</h3><p>Thêm ngày lễ để hệ thống bỏ qua khi đếm "+(O.settings.required||88)+' buổi.</p><button class="btn btn-pri" data-act="hol-defaults" type="button">Nạp lịch nghỉ lễ 2026–2027</button></div>'
-;return'<div class="page-head"><div><h1>Ngày nghỉ lễ</h1><p>Ngày công ty nghỉ không tính buổi thực tập. Thêm/xoá ở đây sẽ tự tính lại ngày kết thúc của mọi TTS'+(nt.configured()?" và cập nhật lên Google Sheet":"")+".</p></div>"+'<div class="head-actions"><button class="btn" data-act="hol-defaults" type="button">'+M("download")+'Nạp lịch chuẩn 2026–2027</button><button class="btn" data-act="hol-clear-past" type="button">Xoá ngày đã qua</button></div></div>'+'<div class="card" style="margin-bottom:16px"><div class="card-head"><h3>Thêm ngày nghỉ</h3><span class="sub">Có thể thêm một khoảng ngày (VD: nghỉ Tết, nghỉ công ty du lịch)</span></div><div class="card-body"><div class="row3" style="grid-template-columns:1fr 1fr 2fr auto;align-items:end">'+'<div><label class="lbl">Từ ngày</label><input class="inp" type="date" id="hol-from"></div><div><label class="lbl">Đến ngày <span class="hint">(tuỳ chọn)</span></label><input class="inp" type="date" id="hol-to"></div>'+'<div><label class="lbl">Tên ngày nghỉ</label><input class="inp" id="hol-name" placeholder="VD: Nghỉ Tết, Team building…"></div><button class="btn btn-pri" data-act="hol-add" type="button" style="height:44px">'+M("plus")+"Thêm</button></div>"+'<div class="help">Lịch mặc định theo lịch nghỉ của cán bộ, công chức. Doanh nghiệp được chọn phương án nghỉ Tết riêng — hãy sửa lại cho khớp lịch công ty.</div></div></div>'+'<div class="card" style="overflow:hidden">'+o+"</div>"
+;return'<div class="page-head"><div><h1>Ngày nghỉ lễ</h1><p>Ngày công ty nghỉ không tính buổi thực tập. Thêm/xoá ở đây sẽ tự tính lại ngày kết thúc của mọi TTS'+(nt.configured()?" và cập nhật lên Google Sheet":"")+".</p></div>"+'<div class="head-actions"><button class="btn" data-act="hol-defaults" type="button">'+M("download")+'Nạp lịch chuẩn 2026–2027</button><button class="btn" data-act="hol-clear-past" type="button">Xoá ngày đã qua</button></div></div>'+'<div class="card" style="margin-bottom:16px"><div class="card-head"><h3>Thêm ngày nghỉ</h3><span class="sub">Có thể thêm một khoảng ngày (VD: nghỉ Tết, nghỉ công ty du lịch)</span></div><div class="card-body"><div class="row3" style="grid-template-columns:1fr 1fr 2fr auto;align-items:end">'+'<div><label class="lbl">Từ ngày</label><input class="inp" type="date" id="hol-from"></div><div><label class="lbl">Đến ngày <span class="hint">(tuỳ chọn)</span></label><input class="inp" type="date" id="hol-to"></div>'+'<div><label class="lbl">Tên ngày nghỉ</label><input class="inp" id="hol-name" placeholder="VD: Nghỉ Tết, Team building…"></div><button class="btn btn-pri" data-act="hol-add" type="button" style="height:44px">'+M("plus")+"Thêm</button></div>"+'<div class="help">Lịch mặc định theo lịch nghỉ của cán bộ, công chức. Doanh nghiệp tự chọn ngày nghỉ Tết và ngày nghỉ thêm dịp Quốc khánh; 31/08/2026 chỉ là ngày nghỉ hoán đổi của công chức. Hãy sửa lại cho khớp lịch công ty.</div></div></div>'+'<div class="card" style="overflow:hidden">'+o+"</div>"
 }function _t(){var t=bt();var n={ok:["var(--green-50)","var(--green)","cloud"],err:["var(--red-50)","var(--red)","cloudoff"],busy:["var(--pri-50)","var(--pri)","sync"],off:["var(--gray-50)","var(--gray)","cloudoff"]}[t.dot];var e=O.interns.filter(function(t){return t.dirty}).length+O.deleted.filter(function(t){return!t.synced}).length
 ;var a='<div class="card" style="margin-bottom:16px"><div class="status-card"><div class="big" style="background:'+n[0]+";color:"+n[1]+'">'+M(n[2],26,t.dot==="busy"?"spin":"")+'</div><div class="grow"><div style="font-weight:700;font-size:17px">'+r(t.t)+'</div><div class="muted" style="font-size:14px">'+r(t.d)+"</div></div>"+(nt.configured()?'<button class="btn btn-pri" data-act="sync-now" type="button"'+(i?" disabled":"")+">"+M("sync",17,nt.busy?"spin":"")+"Đồng bộ ngay</button>":"")+"</div>"+(nt.configured()?'<div class="card-body" style="padding-top:0"><dl class="kv"><dt>Lần đồng bộ cuối</dt><dd>'+(O.sync.lastSync?v(O.sync.lastSync):"—")+"</dd><dt>Thay đổi chờ gửi</dt><dd>"+e+"</dd><dt>Tự động</dt><dd>"+(O.sync.auto?nt.old?"Bật — mỗi "+O.sync.intervalMin+" phút và ngay sau mỗi lần sửa":"Bật — Sheet đổi thì app nhận sau khoảng 20 giây; sửa trên app thì gửi ngay":"Tắt")+"</dd></dl></div>":"")+"</div>"
 ;var s='<div class="card" style="margin-bottom:16px"><div class="card-head"><h3>Kết nối</h3></div><div class="card-body">'+'<div class="field"><label>URL Web App của Apps Script</label><input class="inp" id="sy-url" placeholder="https://script.google.com/macros/s/……/exec" value="'+r(O.sync.url)+'" autocomplete="off" spellcheck="false"></div>'+'<div class="field"><label>Mã bảo mật (token) <span class="hint">— xem ở tab "TTS - Cấu hình" trong Google Sheet</span></label><input class="inp" id="sy-token" value="'+r(O.sync.token)+'" autocomplete="off" spellcheck="false"></div>'+'<div class="set-row" style="padding-top:4px"><div><div class="k">Tự động đồng bộ</div><div class="d">Khi mở app, sau mỗi lần sửa và định kỳ</div></div><div class="ctl"><select class="inp sm" style="width:auto" id="sy-interval">'+[2,5,10,15,30,60].map(function(t){

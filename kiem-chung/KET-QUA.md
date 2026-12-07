@@ -1,6 +1,6 @@
 # Kiểm chứng lõi tính TTS Manager (12/2026)
 
-Mục đích: chứng minh ngày kết thúc và số buổi mà ứng dụng tính ra đúng quy định, bằng một cách tính thứ hai viết độc lập, không chỉ bằng vài ví dụ.
+Mục đích: chứng minh ngày kết thúc và số buổi mà ứng dụng tính ra đúng quy định, bằng một cách tính thứ hai viết độc lập, không chỉ bằng vài ví dụ; đo xem các cách tính tay nhanh sai bao nhiêu; và đối chiếu danh sách ngày lễ với văn bản.
 
 ## Cách chạy lại
 
@@ -9,25 +9,28 @@ python -I tao-ca.py 20000 ca.json
 node chay-loi-tinh.js ca.json ung-dung.json
 python -I bo-tinh-doc-lap.py ca.json ung-dung.json ngay-le-mac-dinh.json ket-qua.json
 node ca-tinh-tay.js
+python -X utf8 -I cach-tinh-nhanh.py ngay-le-mac-dinh.json cach-tinh-nhanh.json
 ```
 
 - `tao-ca.py`: sinh ca ngẫu nhiên, hạt giống cố định 20261207 nên chạy lại ra đúng bộ ca.
-- `chay-loi-tinh.js`: chạy lõi tính thật của bản web (`web/engine.js` trên GitHub, `web-online/engine.js` trong thư mục dựng).
+- `chay-loi-tinh.js`: chạy lõi tính thật của ứng dụng. Mặc định là bản web (`web/engine.js` trên GitHub, `web-online/engine.js` trong thư mục dựng). Thêm tham số thứ ba để chạy lõi khác, kể cả Code.gs: `node chay-loi-tinh.js ca.json ung-dung.json ../apps-script/Code.gs`.
 - `bo-tinh-doc-lap.py`: bộ tính thứ hai, viết lại từ chữ của quy tắc (mục 3.3 bài Notion), dùng `datetime.date` của Python; so ba con số mỗi ca.
 - `ca-tinh-tay.js`: 6 ca có lời giải tay ở dưới.
-- `ngay-le-mac-dinh.json`: danh sách ngày lễ mặc định, dùng chung cho hai bộ tính (là dữ liệu đầu vào).
+- `cach-tinh-nhanh.py`: đo sai số của bốn cách tính tay nhanh, dùng bộ tính độc lập làm chuẩn.
+- `ngay-le-mac-dinh.json`: danh sách ngày lễ mặc định, dùng chung cho các bộ tính (là dữ liệu đầu vào).
 
 ## Bộ ca ngẫu nhiên (20.000 ca)
 
 Lịch đăng ký 1–14 buổi/tuần (có ca làm thứ Bảy, Chủ nhật); ngày vào làm 12/2025–10/2027; 0–12 buổi nghỉ, 0–10 buổi làm bù; quy định 88, 60, 120 hoặc 1 buổi; 25% diện Trường (ngày làm việc hoặc ngày liên tục); 15% dừng giữa chừng; một số ca có thêm ngày nghỉ riêng của công ty.
 
-| Con số so | Lần 1 | Sau khi sửa |
-|---|---|---|
-| Ngày kết thúc | 20.000/20.000 | 20.000/20.000 |
-| Số buổi (ngày) cần | 20.000/20.000 | 20.000/20.000 |
-| Số buổi (ngày) đã làm tới "hôm nay" | 19.621/20.000 | 20.000/20.000 |
+| Lõi tính | Ngày kết thúc | Số buổi cần | Số buổi đã làm tới "hôm nay" |
+|---|---|---|---|
+| Bản gốc 1.14.1 (bản web, bản máy tính, Code.gs 1.14.0) | 20.000/20.000 | 20.000/20.000 | 19.621/20.000 |
+| Sau khi sửa: bản web `engine.js` | 20.000/20.000 | 20.000/20.000 | 20.000/20.000 |
+| Sau khi sửa: bản máy tính `engine.js` | 20.000/20.000 | 20.000/20.000 | 20.000/20.000 |
+| Sau khi sửa: Code.gs 1.14.1 (bản đọc được và bản gọn) | 20.000/20.000 | 20.000/20.000 | 20.000/20.000 |
 
-379 ca lệch đều cùng một kiểu: diện Công ty, dừng trước ngày kết thúc dự kiến, "hôm nay" đã qua ngày đó. Ứng dụng trả "đã làm = 88" (đủ buổi) thay vì số buổi tới ngày dừng. Đã sửa trong lõi tính của bản web: lấy mốc đếm là ngày dừng nếu đã dừng, chỉ báo đủ buổi khi mốc đó qua ngày kết thúc. Bản máy tính và Code.gs dùng cùng lõi tính nên vẫn còn lỗi này.
+379 ca lệch đều cùng một kiểu: diện Công ty, dừng trước ngày kết thúc dự kiến, "hôm nay" đã qua ngày đó. Ứng dụng trả "đã làm = 88" (đủ buổi) thay vì số buổi tới ngày dừng. Đã sửa ở cả ba nơi dùng lõi tính (bản web, bản máy tính, Code.gs 1.14.1): lấy mốc đếm là ngày dừng nếu đã dừng, chỉ báo đủ buổi khi mốc đó qua ngày kết thúc. Google Sheet đang chạy Code.gs cũ cần dán lại Code.gs 1.14.1 (bản máy tính và bản web có nút tải về).
 
 ## Ca tính tay (6/6 khớp)
 
@@ -40,7 +43,50 @@ Lịch toàn thời gian = thứ Hai tới thứ Sáu, sáng và chiều, 10 bu�
 5. **Diện Trường, 10 ngày làm việc từ 24/08/2026:** 24–28/08 được 5 ngày; 31/08, 01/09, 02/09 là ngày nghỉ trong danh sách; 03, 04/09 lên 7; 07, 08, 09/09 đủ 10. **Kết thúc 09/09/2026.**
 6. **Diện Trường, 30 ngày liên tục từ 04/01/2027:** 04/01 + 29 ngày = **02/02/2027**. Đã làm tới 10/01: 7 ngày.
 
+## Cách tính tay nhanh sai bao nhiêu
+
+Đây là sai số của **cách tính**, không phải số liệu đo trên người thật: nếu Nhân sự dùng một cách tắt dưới đây thì ngày kết thúc lệch bao nhiêu. Chuẩn so sánh là bộ tính độc lập ở trên.
+
+Tập hồ sơ: 6 kiểu lịch đăng ký (toàn thời gian 10 buổi/tuần; 4 ngày cả ngày; thứ Hai, Tư, Sáu cả ngày; sáng thứ Hai–Sáu; thứ Ba, Năm cả ngày và sáng thứ Bảy; chiều thứ Hai–Tư) × mọi ngày vào làm từ 05/01/2026 tới 30/04/2027 mà lịch có buổi và không phải ngày lễ = **1.498 hồ sơ**, quy định 88 buổi, danh sách ngày lễ mặc định.
+
+| Cách tính tắt | Hồ sơ ra sai ngày | Trong đó ghi sớm hơn | Lệch trung vị | Lệch lớn nhất |
+|---|---|---|---|---|
+| Quên trừ ngày nghỉ lễ | 92,4% | 92,4% | 5 ngày | 19 ngày |
+| Quên cộng buổi nghỉ, trừ làm bù (3 nghỉ, 1 làm bù) | 100% | 100% | 2 ngày | 13 ngày |
+| Ước theo số tuần: vào làm + (88 ÷ buổi/tuần, làm tròn lên) tuần − 1 ngày | 93,5% | 78,9% | 2 ngày | 13 ngày |
+| Đếm từ ngày hôm sau ngày vào làm | 98,8% | 0% (luôn muộn hơn) | 1 ngày | 12 ngày |
+
+- Hồ sơ có thời gian thực tập qua Tết: cả bốn cách tắt đều sai ở 98,8–100% số hồ sơ. Lệch lớn nhất (12–19 ngày) đều do ngày tính ra rơi ở hai phía của kỳ nghỉ Tết.
+- Ghi **sớm hơn** là lỗi nặng hơn: thực tập sinh có thể được cho kết thúc khi chưa đủ 88 buổi.
+- Kiểm tay một hồ sơ: toàn thời gian, vào làm 07/12/2026. Đúng: 12/02/2027. Quên ngày lễ: 04/02/2027 (sớm 8 ngày). Ước theo tuần: 9 tuần → 07/02/2027 (sớm 5 ngày). Đếm từ hôm sau: 15/02/2027 (muộn 3 ngày). Có 3 nghỉ, 1 làm bù: đúng là 15/02/2027, quên tính thì ra 12/02/2027 (sớm 3 ngày).
+- Trang Đối chiếu trên bản web thử từng cách tắt này với ngày ghi trong Sheet và ghi "có thể …" ở dòng lệch.
+
+## Danh sách ngày lễ mặc định so với văn bản
+
+Danh sách mặc định theo lịch nghỉ của cán bộ, công chức. Doanh nghiệp theo Điều 112 Bộ luật Lao động và tự chọn một số ngày, nên cần xem lại ba chỗ đánh dấu.
+
+| Ngày trong danh sách | Doanh nghiệp | Căn cứ |
+|---|---|---|
+| 01/01/2026, 01/01/2027 | Nghỉ | Điều 112 khoản 1 |
+| 14–22/02/2026 (Tết Bính Ngọ, gồm 2 cuối tuần) | **Tự chọn** 5 ngày Tết; ngày đăng ký làm rơi ngoài 5 ngày đó vẫn là ngày làm | Công chức: Thông báo 9441/TB-BNV (16/10/2025) |
+| 26/04/2026 (Giỗ Tổ, Chủ nhật) và 27/04/2026 (nghỉ bù) | Nghỉ (nghỉ bù vì ngày lễ trùng ngày nghỉ hằng tuần, Điều 112 khoản 3) | Bộ Nội vụ không hoán đổi thêm ngày |
+| 30/04, 01/05/2026 | Nghỉ | Điều 112 khoản 1 |
+| **31/08/2026** | **Không phải ngày nghỉ** của doanh nghiệp: đây là ngày hoán đổi của công chức | Thông báo 9441/TB-BNV: doanh nghiệp nghỉ 02/09 và chọn 01/09 hoặc 03/09 |
+| 01/09, 02/09/2026 | Nghỉ 02/09; 01/09 nếu công ty chọn 01/09 (nếu chọn 03/09 thì sửa lại) | như trên |
+| 24/11/2026 | Nghỉ | Nghị quyết 28/2026/QH16 (Ngày Văn hoá Việt Nam, hiệu lực 01/07/2026) |
+| 04–10/02/2027 (Tết Đinh Mùi) | **Tự chọn** như Tết 2026 | Công chức: Thông báo 11483/TB-BNV (09/10/2026) |
+| 16/04/2027 (Giỗ Tổ) | Nghỉ; ngày tính từ 10/3 âm lịch, **chưa thấy thông báo** của Bộ Nội vụ | Điều 112 khoản 1 |
+| 30/04, 01/05/2027 (thứ Bảy) và 03/05/2027 (nghỉ bù) | Nghỉ | Điều 112 khoản 1 và 3 |
+| 27/07/2027 | Nghỉ, theo luật sửa đổi Bộ luật Lao động (hiệu lực 01/03/2027); mới thấy qua báo, chưa đọc văn bản gốc | Luật sửa đổi, bổ sung Bộ luật Lao động (Quốc hội thông qua 11/2026) |
+| 02/09, 03/09/2027 | Nghỉ 02/09; chọn 01/09 hoặc 03/09 | Thông báo 11483/TB-BNV |
+| 24/11/2027 | Nghỉ | Nghị quyết 28/2026/QH16; luật sửa đổi Bộ luật Lao động |
+
+Ảnh hưởng của 31/08/2026: trên 1.498 hồ sơ ở mục trên, nếu công ty không nghỉ ngày này mà vẫn để trong danh sách thì **20,2%** hồ sơ ra ngày kết thúc muộn hơn thực tế, lệch lớn nhất 12 ngày (khi ngày kết thúc rơi sát Tết 2027). Ví dụ vào làm 03/08/2026, toàn thời gian: 06/10/2026 thay vì 05/10/2026. Cách sửa: trang Ngày nghỉ lễ, xoá dòng 31/08/2026.
+
+Nguồn: Bộ luật Lao động 2019, Điều 112 (thuvienphapluat.vn); Thông báo 9441/TB-BNV qua VOV, Tiền Phong, Hà Tĩnh; Thông báo 11483/TB-BNV qua VTC News, CafeF, Hà Tĩnh; Nghị quyết 28/2026/QH16 qua thuvienphapluat.vn, Hà Tĩnh; luật sửa đổi Bộ luật Lao động qua CafeF. Đường dẫn ở mục 8 bài Notion.
+
 ## Giới hạn
 
-- Hai bộ tính dùng chung danh sách ngày lễ, nên không bắt được ngày lễ nhập sai; danh sách này cần đối chiếu với văn bản mỗi năm.
+- Các bộ tính dùng chung danh sách ngày lễ, nên không bắt được ngày lễ nhập sai; danh sách đã đối chiếu với văn bản ở bảng trên và cần làm lại mỗi năm.
 - Bộ tính thứ hai cũng do em viết: nếu hiểu sai quy tắc thì cả hai cùng sai. Ca tính tay và trang Đối chiếu trên dữ liệu thật là hai lớp kiểm tra thêm.
+- Phần cách tính tắt đo sai số của cách tính, không đo tần suất Nhân sự thật dùng cách đó; tần suất chỉ có khi doanh nghiệp chạy trang Đối chiếu trên Sheet của mình.

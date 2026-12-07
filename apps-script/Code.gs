@@ -363,10 +363,10 @@
 
     // Tiến độ (chỉ diện Công ty)
     if (!school && isISO(it.onboard) && grid) {
+      var upto = isISO(it.stopDate) && it.stopDate < today ? it.stopDate : today; // đã dừng → chỉ tính tới ngày dừng
       if (today < it.onboard) r.done = 0;
-      else if (r.endDate && today > r.endDate) r.done = required;
+      else if (r.endDate && upto > r.endDate) r.done = required; // dừng trước ngày kết thúc thì không tính đủ buổi
       else {
-        var upto = isISO(it.stopDate) && it.stopDate < today ? it.stopDate : today; // đã dừng → chỉ tính tới ngày dừng
         var sched = countSessions(grid, it.onboard, upto, ctx.hol);
         r.done = Math.max(0, Math.min(required, sched - absences + makeups));
       }
@@ -444,7 +444,7 @@
  *          → Triển khai → Ứng dụng web (Thực thi: Tôi · Quyền truy cập: Bất kỳ ai)
  * ========================================================================== */
 var E = TTSEngine;
-var GAS_VERSION = '1.14.0';
+var GAS_VERSION = '1.14.1';
 var SH = { TTS: 'Danh sách TTS', HOL: 'TTS - Ngày lễ', CFG: 'TTS - Cấu hình', DEL: '_TTS đã xoá', IMP: '_TTS master đã nhập', MDEL: '_TTS master đã xoá' };
 
 var COLS = [

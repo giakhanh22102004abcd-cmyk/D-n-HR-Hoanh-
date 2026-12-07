@@ -10,6 +10,29 @@ Web quản lý thực tập sinh (TTS) chạy trên máy tính Windows (file `.e
 - Lịch tuần / 3 tuần / tháng, dự báo số TTS 12 tuần tới (cảnh báo hụt người theo định biên), việc cần làm khi onboard và kết thúc.
 - Nhập/xuất CSV (mở bằng Excel), sao lưu/khôi phục, tự sao lưu mỗi ngày.
 
+## Bài toán, đầu vào, đầu ra
+
+**Bài toán.** Phòng nhân sự theo dõi nhiều TTS cùng lúc, mỗi người một lịch đăng ký buổi sáng/chiều khác nhau, phải đủ số buổi theo quy định, có nghỉ, làm bù và ngày lễ xen giữa. Tính tay trên Google Sheet dễ sai ngày kết thúc, và dễ quên việc khi có người sắp vào hoặc sắp kết thúc.
+
+| | Nội dung |
+|---|---|
+| **Đầu vào** | Hồ sơ TTS (họ tên, liên hệ, trường, team, diện Công ty hoặc Trường), ngày onboard, lịch đăng ký (VD `T2 S+C, T3 S`) hoặc số buổi/tuần, số buổi nghỉ và làm bù, danh sách ngày lễ. Nhập trên app, nhập file CSV, hoặc lấy từ tab master của Google Sheet. |
+| **Xử lý** | `engine.js` đếm buổi theo lịch đăng ký từ ngày onboard, bỏ ngày lễ, tới khi đủ 88 + nghỉ − làm bù (diện Trường: đủ số ngày trường yêu cầu), rồi xếp trạng thái từng người theo ngày hôm nay. Cùng một mã tính chạy trên app và trên Google Sheet. |
+| **Đầu ra** | Ngày kết thúc dự kiến, số buổi đã làm và còn lại, trạng thái (đang thực tập, sắp onboard, sắp kết thúc, thiếu dữ liệu, đã xong, đã dừng), lịch tuần/tháng, dự báo số TTS 12 tuần tới, thông báo và email nhắc việc, file CSV, và Google Sheet được ghi ngược lại. |
+| **Dùng hằng ngày** | Mở trang Tổng quan: thẻ số liệu và thanh phân bố trạng thái cho biết hôm nay ai vào, ai kết thúc, hồ sơ nào thiếu dữ liệu; bấm vào một màu để ra đúng danh sách cần xử lý. Làm theo việc cần làm khi onboard / kết thúc (cấp, thu hồi tài khoản, bàn giao), và xem dự báo 12 tuần để biết khi nào cần tuyển thêm. |
+
+**Nguồn của quy tắc.**
+- **88 buổi** là quy định nội bộ của công ty, không phải quy định pháp luật; đổi được trong app.
+- **Ngày nghỉ lễ**: căn cứ Điều 112 Bộ luật Lao động số 45/2019/QH14 (xem bản hợp nhất mới nhất trên Cổng văn bản Chính phủ hoặc [Thư viện Pháp luật](https://thuvienphapluat.vn/van-ban/Lao-dong-Tien-luong/Bo-Luat-lao-dong-2019-333670.aspx)) và thông báo lịch nghỉ hằng năm. Lịch Tết cụ thể do doanh nghiệp chọn, nên hãy đối chiếu ở trang **Ngày nghỉ lễ** (xem mục 4).
+- **Dữ liệu TTS** lấy từ chính Google Sheet của doanh nghiệp; app không tự tạo dữ liệu.
+
+## Giao diện 2.0 (bản này)
+
+- Bảng màu xanh mực, nền ngà, bỏ tông tím; mỗi trạng thái một màu cố định trên mọi trang: **xanh lá** đang thực tập, **xanh ngọc** sắp onboard, **đỏ** sắp kết thúc, **vàng** thiếu dữ liệu, **xanh dương** đã xong, **xám** đã dừng.
+- Trang Tổng quan có **thanh phân bố trạng thái**: bấm vào màu để lọc danh sách.
+- Danh sách TTS có ảnh đại diện chữ cái cạnh tên; hồ sơ vẽ **88 buổi thành bảng ô** (ô xanh là buổi đã làm).
+- Chỉ đổi giao diện: cách tính, dữ liệu và **Code.gs giữ nguyên** (vẫn là 1.14.1), không cần dán lại Code.gs khi lên bản này. Bản Windows (`.exe`) chưa có giao diện 2.0.
+
 ---
 
 ## 0. Cập nhật lên bản 1.14 (làm 1 lần, khoảng 3 phút)

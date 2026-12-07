@@ -10,15 +10,21 @@
 |:---:|:---:|:---:|:---:|
 | buổi tự tính | đồng bộ hai chiều | dự báo nhân lực | nền tảng: Windows, macOS, điện thoại |
 
+<img src="docs/screens/dashboard.jpg" width="900" alt="Trang Tổng quan, giao diện 2.0">
+
+<sub>Giao diện 2.0. Ảnh chụp từ chế độ dữ liệu mẫu, không có dữ liệu thật của công ty.</sub>
+
 </div>
 
 ## Tóm tắt
 
-TTS Manager thay việc dò tay hằng ngày của bộ phận Nhân sự khi theo dõi thực tập sinh. Một lõi tính dùng chung cho cả ứng dụng và Apps Script tự tính ngày kết thúc theo quy định 88 buổi (đếm theo lịch đăng ký, bỏ ngày lễ, cộng nghỉ, trừ làm bù). Google Sheet vẫn là nguồn dữ liệu chính; ứng dụng đồng bộ hai chiều, báo ai sắp kết thúc, ai thiếu hồ sơ và dự báo số thực tập sinh 12 tuần tới.
+TTS Manager thay việc dò tay hằng ngày của bộ phận Nhân sự khi theo dõi thực tập sinh. Một lõi tính dùng chung cho cả ứng dụng và Apps Script tự tính ngày kết thúc theo quy định 88 buổi (đếm theo lịch đăng ký, bỏ ngày lễ, cộng nghỉ, trừ làm bù). Google Sheet vẫn là nguồn dữ liệu chính; ứng dụng đồng bộ hai chiều, báo ai sắp kết thúc, ai thiếu hồ sơ và dự báo số thực tập sinh 12 tuần tới. Bản giao diện 2.0 (12/2026) làm lại màu sắc và bố cục để Nhân sự nhìn một lần là biết hôm nay cần làm gì.
 
-## 1. Giới thiệu
+## 1. Bài toán doanh nghiệp
 
-**Bài toán.** Nhân sự phải tự đếm buổi, tự dò ai sắp kết thúc, không biết hồ sơ nào thiếu và ước lượng nhân lực bằng cảm giác.
+**Việc đang làm tay.** Bộ phận Nhân sự theo dõi thực tập sinh trong một file Google Sheet lớn. Mỗi người một lịch đăng ký buổi sáng/chiều khác nhau, phải đủ 88 buổi, có nghỉ, làm bù và ngày lễ xen giữa. Ngày kết thúc phải đếm tay, ai sắp kết thúc phải tự lọc, hồ sơ thiếu thông tin chỉ lộ ra khi cần dùng, còn số người cần tuyển thì ước lượng bằng cảm giác.
+
+**Người dùng.** Nhân viên Nhân sự phụ trách thực tập sinh. Không cần biết lập trình, chỉ cần quen Google Sheet.
 
 **Mục tiêu.**
 
@@ -27,27 +33,69 @@ TTS Manager thay việc dò tay hằng ngày của bộ phận Nhân sự khi th
 3. Dùng trên máy tính và điện thoại.
 4. Sao lưu, hoàn tác, chặn xóa hàng loạt.
 
-## 2. Phương pháp và kiến trúc
+## 2. Đầu vào, xử lý, đầu ra
+
+| | Nội dung | Ví dụ (dữ liệu mẫu) |
+|---|---|---|
+| **Đầu vào** | Hồ sơ thực tập sinh: họ tên, liên hệ, trường, team, diện Công ty hoặc Trường; ngày onboard; lịch đăng ký hoặc số buổi mỗi tuần; số buổi nghỉ và làm bù; danh sách ngày lễ | `Onboard 08/10/2026` · `Lịch T2 S+C, T3 S, T5 C` |
+| **Lấy từ đâu** | Tab master trong Google Sheet của Nhân sự (nguồn chính), nhập trực tiếp trên ứng dụng, hoặc file CSV | |
+| **Xử lý** | Lõi tính `engine.js` đếm buổi theo lịch đăng ký từ ngày onboard, bỏ ngày lễ, tới khi đủ 88 + nghỉ − làm bù (diện Trường: đủ số ngày trường yêu cầu), rồi xếp trạng thái từng người theo ngày hôm nay. Cùng một mã chạy trên ứng dụng và trong Apps Script, nên ứng dụng và Sheet luôn ra cùng một kết quả | |
+| **Đầu ra** | Ngày kết thúc dự kiến, số buổi đã làm và còn lại, trạng thái, danh sách việc cần làm, dự báo 12 tuần, thông báo trong ứng dụng và email nhắc việc; ngày dự kiến được ghi ngược vào Sheet | `Kết thúc 09/12/2026 · còn 2 ngày · 84/88 buổi` |
+
+## 3. Dùng trong thực tế
+
+| Khi nào | Nhân sự làm gì | Ứng dụng trả lời gì |
+|---|---|---|
+| Đầu ngày | Mở trang Tổng quan | Bốn thẻ số liệu và thanh phân bố trạng thái: ai vào làm hôm nay, ai sắp kết thúc, hồ sơ nào thiếu dữ liệu. Bấm vào một màu là ra đúng danh sách đó |
+| Có người sắp onboard | Xem mục Việc cần làm | Việc chuẩn bị: chỗ ngồi và thiết bị, tài khoản, tài liệu đào tạo, người hướng dẫn; đánh dấu từng việc đã xong |
+| Có người sắp kết thúc | Nhận thông báo trong ứng dụng và email hằng ngày (mặc định trước 7 ngày) | Việc kết thúc: nghiệm thu, giấy xác nhận thực tập, thu hồi tài khoản, kế hoạch tuyển thay thế |
+| Thực tập sinh nghỉ hoặc làm bù | Gõ số buổi trên ứng dụng hoặc ngay trên Sheet | Ngày kết thúc tự lùi hoặc kéo sớm; bên còn lại cập nhật sau khoảng 20 giây |
+| Lên kế hoạch tuyển | Xem dự báo 12 tuần | Số thực tập sinh từng tuần, cảnh báo khi xuống dưới định biên |
+
+**Giải quyết được gì.** Ngày kết thúc không còn phải đếm tay; việc cần làm tự hiện ra đúng ngày; Sheet vẫn là nguồn chính nên Nhân sự không phải đổi cách làm việc quen thuộc. Repo không ghi số giờ tiết kiệm được vì chưa đo.
+
+## 4. Nguồn của quy tắc
+
+- **88 buổi, buổi sáng 8h–12h, buổi chiều 13h–17h**: quy định nội bộ của công ty, không phải quy định pháp luật; đổi được trong ứng dụng.
+- **Ngày nghỉ lễ**: căn cứ Điều 112 Bộ luật Lao động số 45/2019/QH14 ([văn bản](https://thuvienphapluat.vn/van-ban/Lao-dong-Tien-luong/Bo-Luat-lao-dong-2019-333670.aspx)). Theo khoản 3 điều này, ngày nghỉ Tết Âm lịch và Quốc khánh cụ thể do Thủ tướng quyết định từng năm, nên lịch mặc định trong ứng dụng cần được Nhân sự đối chiếu lại ở trang Ngày nghỉ lễ.
+- **Dữ liệu thực tập sinh**: lấy từ chính Google Sheet của doanh nghiệp; ứng dụng không tự tạo dữ liệu. Mọi ảnh chụp trong repo dùng dữ liệu mẫu.
+
+## 5. Giao diện 2.0
+
+| Trước (1.14) | Sau (2.0) |
+|---|---|
+| <img src="docs/screens/v1/dashboard.jpg" alt="Tổng quan bản 1.14"> | <img src="docs/screens/dashboard.jpg" alt="Tổng quan bản 2.0"> |
+
+- **Mỗi trạng thái một màu, giống nhau ở mọi trang**: xanh lá đang thực tập, xanh ngọc sắp vào làm, đỏ sắp kết thúc, vàng thiếu dữ liệu, xanh dương đã hoàn thành, xám đã dừng.
+- **Thanh phân bố trạng thái** trên trang Tổng quan; bấm vào một màu để lọc danh sách.
+- **Bảng hồ sơ dễ dò hơn**: ảnh đại diện chữ cái cạnh tên, tiến độ buổi chia ô, hồ sơ chi tiết vẽ 88 buổi thành bảng ô.
+- **Dễ đọc**: màu chữ chính và nhãn trạng thái đạt tỉ lệ tương phản từ 4,5:1 trở lên (WCAG 2.2, mức AA); có viền nổi khi điều khiển bằng bàn phím; tắt hiệu ứng chuyển động khi máy bật chế độ giảm chuyển động.
+- **Không đổi cách tính**: chỉ thay phần hiển thị. Code.gs, dữ liệu và kết quả tính giữ nguyên.
+- Bản macOS đã có giao diện 2.0; bản Windows vẫn dùng giao diện 1.14.
+
+## 6. Phương pháp và kiến trúc
 
 - **Apps Script:** API Web App có token, `onEdit` tự tính lại, email nhắc việc.
 - **Lõi tính (JavaScript):** dùng chung cho ứng dụng và Sheet.
 - **Ứng dụng Go:** máy chủ cục bộ, lưu dữ liệu, cổng Wi-Fi cho điện thoại.
 - **Giao diện:** HTML, CSS, JavaScript thuần.
 
-## 3. Kết quả
+## 7. Kết quả
 
 | Hạng mục | Kết quả |
 |---|---|
 | Tính ngày kết thúc | tự động, nhắc trước 7 ngày |
 | Đồng bộ | khoảng 20 giây mỗi chiều |
 | Dự báo | 12 tuần, cảnh báo theo định biên |
+| Giao diện | 2.0: một hệ màu trạng thái, thanh phân bố, bảng 88 ô |
 
-## 4. Giới hạn và hướng tiếp theo
+## 8. Giới hạn và hướng tiếp theo
 
 **Giới hạn.**
 
 - Dùng nội bộ, chưa có đăng nhập.
 - Điện thoại cần chung Wi-Fi.
+- Bản Windows chưa có giao diện 2.0.
 
 **Hướng tiếp theo.**
 
@@ -55,44 +103,34 @@ TTS Manager thay việc dò tay hằng ngày của bộ phận Nhân sự khi th
 2. Truy cập an toàn ngoài mạng nội bộ.
 3. Dự báo theo từng bộ phận.
 
-## 5. Tài liệu tham khảo
+## 9. Tài liệu tham khảo
 
-1. Google. *Apps Script: Web Apps (doGet, doPost).*
-2. Google. *Apps Script: Simple Triggers (onEdit).*
-3. The Go Authors. *net/http and embed packages.*
-4. Nielsen J. (1994). *10 Usability Heuristics for User Interface Design.* Nielsen Norman Group.
+1. Quốc hội (2019). *Bộ luật Lao động số 45/2019/QH14*, Điều 112: Nghỉ lễ, tết. [thuvienphapluat.vn](https://thuvienphapluat.vn/van-ban/Lao-dong-Tien-luong/Bo-Luat-lao-dong-2019-333670.aspx)
+2. Google. *Apps Script: Web Apps (doGet, doPost).* [developers.google.com](https://developers.google.com/apps-script/guides/web)
+3. Google. *Apps Script: Simple Triggers (onEdit).* [developers.google.com](https://developers.google.com/apps-script/guides/triggers)
+4. The Go Authors. *Package embed.* [pkg.go.dev](https://pkg.go.dev/embed)
+5. W3C (2023). *Web Content Accessibility Guidelines 2.2, 1.4.3 Contrast (Minimum).* [w3.org](https://www.w3.org/TR/WCAG22/#contrast-minimum)
+6. Nielsen J. (1994). *10 Usability Heuristics for User Interface Design.* Nielsen Norman Group. [nngroup.com](https://www.nngroup.com/articles/ten-usability-heuristics/)
 
 Hướng dẫn đầy đủ: [docs/HUONG-DAN.md](docs/HUONG-DAN.md).
 
 ---
 
-## 6. Phụ lục kỹ thuật
+## 10. Phụ lục kỹ thuật
 
 Cài đặt, cách dùng, cấu trúc mã nguồn và kiểm thử.
 
-### Tổng quan sản phẩm
-
 <div align="center">
 
-
-**Ứng dụng quản lý thực tập sinh cho bộ phận Nhân sự, đồng bộ hai chiều với Google Sheet**
-
 ![Version](https://img.shields.io/badge/version-1.14-6B4423?style=for-the-badge)
+![UI](https://img.shields.io/badge/giao_di%E1%BB%87n-2.0-6B4423?style=for-the-badge)
 ![Apps Script](https://img.shields.io/badge/Google_Apps_Script-4A2E1C?style=for-the-badge&logo=google&logoColor=white)
 ![Go](https://img.shields.io/badge/Go-desktop_server-4A2E1C?style=for-the-badge&logo=go&logoColor=white)
 ![JavaScript](https://img.shields.io/badge/Vanilla_JS-UI-4A2E1C?style=for-the-badge&logo=javascript&logoColor=white)
 
-<img src="docs/screens/dashboard.jpg" width="900" alt="Trang tổng quan">
-
-<sub>Ảnh chụp từ chế độ dữ liệu mẫu, không có dữ liệu thật của công ty.</sub>
-
 </div>
 
----
-
-### 1. Bài toán
-
-Bộ phận Nhân sự theo dõi thực tập sinh trong một file Google Sheet lớn. Mỗi ngày chị phụ trách phải tự dò:
+### 1. Câu hỏi hằng ngày của Nhân sự
 
 | Câu hỏi hằng ngày | Trước đây | Với TTS Manager |
 |---|---|---|
@@ -110,7 +148,7 @@ Bộ phận Nhân sự theo dõi thực tập sinh trong một file Google Sheet
 - **Nhắc việc.** Thông báo trong app và email hằng ngày từ Google Sheet.
 - **An toàn dữ liệu.** Tự sao lưu mỗi ngày, có hoàn tác khi xoá, giữ bản sao các dòng bị xoá trên Sheet, chặn xoá hàng loạt bất thường.
 
-### 3. Màn hình chính
+### 3. Màn hình chính (giao diện 2.0)
 
 | Danh sách thực tập sinh | Thông báo nhắc việc |
 |---|---|
@@ -119,6 +157,10 @@ Bộ phận Nhân sự theo dõi thực tập sinh trong một file Google Sheet
 | Đồng bộ Google Sheet | Trên điện thoại |
 |---|---|
 | <img src="docs/screens/sync.jpg" alt="Đồng bộ"> | <img src="docs/screens/mobile.jpg" width="260" alt="Điện thoại"> |
+
+| Ngày nghỉ lễ |
+|---|
+| <img src="docs/screens/holidays.jpg" alt="Ngày nghỉ lễ"> |
 
 ### 4. Kiến trúc
 

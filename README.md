@@ -136,7 +136,7 @@ Cài đặt, cách dùng, cấu trúc mã nguồn và kiểm thử.
 |---|---|---|
 | Ai sắp kết thúc thực tập? | Lọc tay, tự tính ngày | Tự tính ngày kết thúc theo quy định 88 buổi, nhắc trước 7 ngày |
 | Mỗi bạn còn bao nhiêu buổi? | Đếm theo lịch, trừ nghỉ, cộng bù | Thanh tiến độ "đã làm / 88 buổi" cho từng người |
-| Hồ sơ nào còn thiếu thông tin? | Không biết cho đến khi cần | Nhóm "Thiếu dữ liệu" (thiếu ngày onboard, lịch, trường, ngành) |
+| Hồ sơ nào còn thiếu thông tin? | Không biết cho đến khi cần | Nhóm "Thiếu dữ liệu" (thiếu ngày onboard hoặc lịch đăng ký; diện Trường: thiếu số ngày trường yêu cầu) |
 | Sắp tới có hụt người không? | Ước lượng bằng cảm giác | Dự báo số thực tập sinh 12 tuần tới, cảnh báo theo định biên |
 | Ai sắp vào làm cần chuẩn bị gì? | Nhắn nhau qua chat | Danh sách việc cần làm khi onboard và kết thúc |
 

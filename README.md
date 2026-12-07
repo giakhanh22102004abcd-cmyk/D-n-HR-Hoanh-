@@ -18,7 +18,7 @@
 
 ## Tóm tắt
 
-TTS Manager thay việc dò tay hằng ngày của bộ phận Nhân sự khi theo dõi thực tập sinh. Một lõi tính dùng chung cho cả ứng dụng và Apps Script tự tính ngày kết thúc theo quy định 88 buổi (đếm theo lịch đăng ký, bỏ ngày lễ, cộng nghỉ, trừ làm bù). Google Sheet vẫn là nguồn dữ liệu chính; ứng dụng đồng bộ hai chiều, báo ai sắp kết thúc, ai thiếu hồ sơ và dự báo số thực tập sinh 12 tuần tới. Bản giao diện 2.0 (12/2026) làm lại màu sắc và bố cục để Nhân sự nhìn một lần là biết hôm nay cần làm gì.
+TTS Manager thay việc dò tay hằng ngày của bộ phận Nhân sự khi theo dõi thực tập sinh. Một lõi tính dùng chung cho cả ứng dụng và Apps Script tự tính ngày kết thúc theo quy định 88 buổi (đếm theo lịch đăng ký, bỏ ngày lễ, cộng nghỉ, trừ làm bù). Google Sheet vẫn là nguồn dữ liệu chính; ứng dụng đồng bộ hai chiều, báo ai sắp kết thúc, ai thiếu hồ sơ và dự báo số thực tập sinh 12 tuần tới. Bản giao diện 2.0 (12/2026) làm lại màu sắc và bố cục để Nhân sự nhìn một lần là biết hôm nay cần làm gì. Bản web (thư mục [`web/`](web/)) chạy ngay trên trình duyệt, không cần cài đặt: dán danh sách qua lại với Google Sheet và thêm ngày vào làm, ngày kết thúc vào lịch.
 
 ## 1. Bài toán doanh nghiệp
 
@@ -38,7 +38,7 @@ TTS Manager thay việc dò tay hằng ngày của bộ phận Nhân sự khi th
 | | Nội dung | Ví dụ (dữ liệu mẫu) |
 |---|---|---|
 | **Đầu vào** | Hồ sơ thực tập sinh: họ tên, liên hệ, trường, team, diện Công ty hoặc Trường; ngày onboard; lịch đăng ký hoặc số buổi mỗi tuần; số buổi nghỉ và làm bù; danh sách ngày lễ | `Onboard 08/10/2026` · `Lịch T2 S+C, T3 S, T5 C` |
-| **Lấy từ đâu** | Tab master trong Google Sheet của Nhân sự (nguồn chính), nhập trực tiếp trên ứng dụng, hoặc file CSV | |
+| **Lấy từ đâu** | Tab master trong Google Sheet của Nhân sự (nguồn chính), nhập trực tiếp trên ứng dụng, dán thẳng từ Google Sheet (bản web), hoặc file CSV | |
 | **Xử lý** | Lõi tính `engine.js` đếm buổi theo lịch đăng ký từ ngày onboard, bỏ ngày lễ, tới khi đủ 88 + nghỉ − làm bù (diện Trường: đủ số ngày trường yêu cầu), rồi xếp trạng thái từng người theo ngày hôm nay. Cùng một mã chạy trên ứng dụng và trong Apps Script, nên ứng dụng và Sheet luôn ra cùng một kết quả | |
 | **Đầu ra** | Ngày kết thúc dự kiến, số buổi đã làm và còn lại, trạng thái, danh sách việc cần làm, dự báo 12 tuần, thông báo trong ứng dụng và email nhắc việc; ngày dự kiến được ghi ngược vào Sheet | `Kết thúc 09/12/2026 · còn 2 ngày · 84/88 buổi` |
 
@@ -73,14 +73,38 @@ TTS Manager thay việc dò tay hằng ngày của bộ phận Nhân sự khi th
 - **Không đổi cách tính**: chỉ thay phần hiển thị. Code.gs, dữ liệu và kết quả tính giữ nguyên.
 - Bản macOS đã có giao diện 2.0; bản Windows vẫn dùng giao diện 1.14.
 
-## 6. Phương pháp và kiến trúc
+## 6. Bản web
+
+[Mở bản web trên Claude](https://claude.ai/artifact/QB1nr51dvtPEbVvjLv7Wup) · mã chạy được: thư mục [`web/`](web/)
+
+| | Nội dung |
+|---|---|
+| **Việc làm tay được thay** | Muốn xem thử hoặc dùng ngay thì không phải cài ứng dụng máy tính; đưa danh sách giữa Google Sheet và ứng dụng không phải tải rồi nhập file |
+| **Đầu vào** | Danh sách dán thẳng từ Google Sheet hoặc Excel, cùng các cột với bảng của bản máy tính (kể cả Team, Trường, Ngành, diện Trường); file CSV; hoặc nhập tay. Ô ngày luôn ở dạng ngày/tháng/năm, máy cài tiếng Anh cũng vậy |
+| **Đầu ra** | Như bản máy tính: ngày kết thúc, trạng thái, việc cần làm, dự báo. Thêm: danh sách sao chép để dán lại vào Sheet; tệp lịch `.ics` có ngày vào làm, ngày kết thúc và giờ nhắc 9 giờ sáng, mở được bằng Outlook, Google Calendar, Lịch iPhone |
+| **Cách dùng** | Mở trang → "Dùng thử 11 hồ sơ mẫu", hoặc "Nhập từ Google Sheet" rồi dán (Ctrl+V). Muốn được nhắc khi không mở trang: Thông báo → "Thêm vào lịch" |
+| **Lưu ở đâu** | Trên Claude: lưu riêng theo tài khoản, mở máy khác vẫn thấy; trước khi lưu, trang gộp với bản vừa lưu ở tab hoặc máy khác theo từng hồ sơ. Chạy thư mục `web/` trên máy: lưu trong trình duyệt |
+
+**Kiểm thử** (trên bản giả lập tài khoản ở máy, 12/2026):
+
+- Gõ `08122026` vào ô ngày: hiện 08/12/2026, lưu 2026-12-08, ngày kết thúc tính ra 15/02/2027.
+- Dán bảng có dòng tiêu đề giống Google Sheet: nhận đủ cột; hồ sơ diện Trường 30 ngày liên tục từ 04/01/2027 ra 02/02/2027.
+- Tệp lịch: 16 sự kiện, 16 lời nhắc, dòng không quá 75 byte theo chuẩn iCalendar (RFC 5545).
+- Hai tab cùng thêm hồ sơ: cả hai hồ sơ đều còn; hồ sơ xoá ở tab này thì tab kia cũng mất.
+- Lỗi tìm ra khi kiểm thử: hai tab xếp danh sách khác thứ tự từng lưu đè qua lại mỗi 30 giây; đã sửa để chỉ lưu khi có hồ sơ, ngày nghỉ hay cài đặt mới hơn.
+- Chưa thử trên trang Claude thật bằng hai máy, chưa nhập tệp lịch vào từng ứng dụng lịch.
+
+**Phần riêng của bản web:** [`web/boot.js`](web/boot.js) chọn nơi lưu, nén dữ liệu, ghi luân phiên hai ô để mất mạng giữa chừng vẫn còn bản cũ, và gộp dữ liệu giữa các tab; [`web/vn-date.js`](web/vn-date.js) làm ô ngày dạng ngày/tháng/năm. Giao diện và lõi tính dùng lại của bản máy tính, sửa thêm cho bản web.
+
+## 7. Phương pháp và kiến trúc
 
 - **Apps Script:** API Web App có token, `onEdit` tự tính lại, email nhắc việc.
 - **Lõi tính (JavaScript):** dùng chung cho ứng dụng và Sheet.
 - **Ứng dụng Go:** máy chủ cục bộ, lưu dữ liệu, cổng Wi-Fi cho điện thoại.
 - **Giao diện:** HTML, CSS, JavaScript thuần.
+- **Bản web:** cùng giao diện và lõi tính; lưu theo tài khoản Claude hoặc trên trình duyệt; trao đổi với Google Sheet bằng sao chép, dán.
 
-## 7. Kết quả
+## 8. Kết quả
 
 | Hạng mục | Kết quả |
 |---|---|
@@ -88,22 +112,27 @@ TTS Manager thay việc dò tay hằng ngày của bộ phận Nhân sự khi th
 | Đồng bộ | khoảng 20 giây mỗi chiều |
 | Dự báo | 12 tuần, cảnh báo theo định biên |
 | Giao diện | 2.0: một hệ màu trạng thái, thanh phân bố, bảng 88 ô |
+| Bản web | không cần cài đặt; dán qua lại với Google Sheet; tệp lịch nhắc việc |
 
-## 8. Giới hạn và hướng tiếp theo
+## 9. Giới hạn và hướng tiếp theo
 
 **Giới hạn.**
 
 - Dùng nội bộ, chưa có đăng nhập.
 - Điện thoại cần chung Wi-Fi.
 - Bản Windows chưa có giao diện 2.0.
+- Bản web trên Claude không tự đồng bộ với Google Sheet (chỉ sao chép, dán) và mỗi tài khoản một dữ liệu riêng; tệp lịch là bản chụp lúc tải, danh sách đổi thì tải lại.
+
+Đánh giá nhược điểm chi tiết (nguyên nhân kỹ thuật, ảnh hưởng, hướng xử lý) nằm ở mục 7 của [bài viết trên Notion](https://www.notion.so/42dadf769ce081f6bd1bcbcb9f7084ec).
 
 **Hướng tiếp theo.**
 
 1. Thêm đăng nhập và phân quyền.
 2. Truy cập an toàn ngoài mạng nội bộ.
-3. Dự báo theo từng bộ phận.
+3. Dữ liệu chung cho cả nhóm Nhân sự trên bản web.
+4. Dự báo theo từng bộ phận.
 
-## 9. Tài liệu tham khảo
+## 10. Tài liệu tham khảo
 
 1. Quốc hội (2019). *Bộ luật Lao động số 45/2019/QH14*, Điều 112: Nghỉ lễ, tết. [thuvienphapluat.vn](https://thuvienphapluat.vn/van-ban/Lao-dong-Tien-luong/Bo-Luat-lao-dong-2019-333670.aspx)
 2. Google. *Apps Script: Web Apps (doGet, doPost).* [developers.google.com](https://developers.google.com/apps-script/guides/web)
@@ -111,12 +140,14 @@ TTS Manager thay việc dò tay hằng ngày của bộ phận Nhân sự khi th
 4. The Go Authors. *Package embed.* [pkg.go.dev](https://pkg.go.dev/embed)
 5. W3C (2023). *Web Content Accessibility Guidelines 2.2, 1.4.3 Contrast (Minimum).* [w3.org](https://www.w3.org/TR/WCAG22/#contrast-minimum)
 6. Nielsen J. (1994). *10 Usability Heuristics for User Interface Design.* Nielsen Norman Group. [nngroup.com](https://www.nngroup.com/articles/ten-usability-heuristics/)
+7. Desruisseaux B. (2009). *RFC 5545: Internet Calendaring and Scheduling Core Object Specification (iCalendar).* IETF. [rfc-editor.org](https://www.rfc-editor.org/rfc/rfc5545)
+8. Google. *Set a spreadsheet's location and calculation settings.* [support.google.com](https://support.google.com/docs/answer/58515)
 
 Hướng dẫn đầy đủ: [docs/HUONG-DAN.md](docs/HUONG-DAN.md).
 
 ---
 
-## 10. Phụ lục kỹ thuật
+## 11. Phụ lục kỹ thuật
 
 Cài đặt, cách dùng, cấu trúc mã nguồn và kiểm thử.
 
@@ -182,6 +213,7 @@ Giao diện web (HTML/CSS/JS thuần)  ── máy tính · iPhone · Android
 | Lõi tính toán | JavaScript | Đếm buổi theo lịch đăng ký, bỏ ngày lễ, cộng nghỉ và làm bù |
 | Ứng dụng máy tính | Go | Máy chủ cục bộ, nhúng giao diện, lưu dữ liệu, cổng cho điện thoại |
 | Giao diện | HTML, CSS, JavaScript | Tổng quan, danh sách, lịch, dự báo, đồng bộ |
+| `web/` | HTML, CSS, JavaScript | Bản web: lưu theo tài khoản Claude hoặc trên trình duyệt, gộp dữ liệu giữa các tab, dán qua lại với Google Sheet, tệp lịch |
 | Kiểm thử | Node.js | Kiểm thử lõi tính và Apps Script trên Sheet giả lập |
 
 ### 5. Quy tắc tính
@@ -199,6 +231,8 @@ Giao diện web (HTML/CSS/JS thuần)  ── máy tính · iPhone · Android
 1. Mở Google Sheet → **Tiện ích mở rộng → Apps Script**, dán `apps-script/Code.gs`, chạy hàm `caiDat`.
 2. **Triển khai → Ứng dụng web** (Thực thi: Tôi · Truy cập: Bất kỳ ai), sao chép URL `/exec`.
 3. Mở ứng dụng → **Đồng bộ Google Sheet** → dán URL và token.
+
+**Bản web trên máy:** trong thư mục `web/`, chạy `python -m http.server 8000` rồi mở `http://localhost:8000`. Dữ liệu lưu trong trình duyệt đó.
 
 Hướng dẫn đầy đủ: [docs/HUONG-DAN.md](docs/HUONG-DAN.md). Bản cài đặt Windows và macOS gửi riêng theo yêu cầu.
 

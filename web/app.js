@@ -61,7 +61,261 @@ O.interns.forEach(function(e){Lm[e.id]=e});R.interns.forEach(function(e){rr[e.id
 O=N(O,R);O.interns=O.interns.map(function(e){var lo=Lm[e.id],ro=rr[e.id],bo=Bm[e.id];return lo&&ro&&bo?rec(bo,lo,ro):e});V();at(true);St();
 O.interns.forEach(function(e){var r=rr[e.id];if(!r||!same(e,r)||(e.updatedAt||0)>(r.updatedAt||0))up=true});(O.deleted||[]).forEach(function(e){if(!(e.id in rd)||(e.at||0)>rd[e.id])up=true});
 O.notifications.items.forEach(function(e){if(!(e.key in rk)||e.read&&!rk[e.key])up=true});if((O.holidays.updatedAt||0)>hu||(O.settings.updatedAt||0)>su)up=true;
-return{text:J(O),ahead:up}}catch(e){return null}};function V(){var n=O.settings;H={today:l(),required:+n.required||88,remindOnboardDays:+n.remindOnboardDays,
+return{text:J(O),ahead:up}}catch(e){return null}};/* Trang "Đối chiếu" của bản web (chèn vào bên trong app.js khi dựng, dùng các hàm sẵn có của app.js:
+   t = lõi tính, O = dữ liệu, H/V = bối cảnh tính, B = kết quả từng hồ sơ, X = tìm hồ sơ theo id, L = chuẩn hoá hồ sơ,
+   Kt = đọc bảng dán/CSV, Bt = nhận diện tên cột, Wt = trích dẫn ô CSV, r = thoát HTML, M = biểu tượng,
+   x = tải tệp, w = sao chép, rt = thông báo nhỏ, ct = hộp thoại, xt = vẽ lại trang, S = tuỳ chọn trên máy, l = hôm nay, v = giờ).
+   Ba phần: đối chiếu ngày kết thúc trong Google Sheet với ngày tính theo quy định, đo thời gian tính tay, tóm tắt cho quản lý.
+   Cách làm và căn cứ để trong bài Notion (mục 5 và 6), trang chỉ có nút và kết quả. */
+var auQ = { rows: null, src: "", at: 0, run: 0, tick: 0, text: "" };
+function auCtx() { return H || V(); }
+function auKey(s) { return t.stripVN(String(s || "")).replace(/\s+/g, " ").trim(); }
+function auFind(e) {
+  var id = String(e.id || "").trim();
+  if (id && X(id)) return X(id);
+  var em = String(e.email || "").trim().toLowerCase(), ph = t.phoneKey(e.phone || ""), nm = auKey(e.name);
+  return O.interns.filter(function (n) { return em && String(n.email || "").toLowerCase() === em || ph.length >= 9 && t.phoneKey(n.phone || "") === ph; })[0] ||
+    O.interns.filter(function (n) { return nm && auKey(n.name) === nm; })[0] || null;
+}
+function auDays(g, a, b, hol) {
+  var n = 0, d = a;
+  for (var i = 0; d <= b && i < 4000; i++) { if (t.sessionsOn(g, d, hol) > 0) n++; d = t.addDays(d, 1); }
+  return n;
+}
+function auWhy(rec, sheet, ev, ctx) {
+  var req = ctx.required || 88, g = ev.grid, ob = rec.onboard, none = {};
+  var tries = [[t.computeEndDate(ob, g, ev.need, none), "chưa trừ ngày nghỉ lễ"]];
+  if (ev.need !== req) {
+    tries.push([t.computeEndDate(ob, g, req, ctx.hol), "chưa tính buổi nghỉ, làm bù"]);
+    tries.push([t.computeEndDate(ob, g, req, none), "chưa trừ ngày lễ, chưa tính buổi nghỉ, làm bù"]);
+  }
+  for (var i = 0; i < tries.length; i++) if (tries[i][0] === sheet && tries[i][0] !== ev.endDate) return tries[i][1];
+  return "";
+}
+function auRow(rec, sheet, name, matched, ctx) {
+  var ev = t.evaluate(rec, ctx), tr = rec.track === "Trường";
+  var row = { name: name, sheet: sheet || "", app: ev.endDate || "", matched: matched, rec: rec, need: ev.need, unit: tr ? "ngày" : "buổi", diff: null, got: null, why: "", note: "" };
+  if (tr && !(+rec.schoolDays > 0)) { row.kind = "skip"; row.note = "Diện Trường theo ngày của trường"; return row; }
+  if (!ev.endDate) { row.kind = "na"; row.note = "Thiếu " + (ev.missing.join(", ").toLowerCase() || "dữ liệu"); return row; }
+  if (!sheet) { row.kind = "nosheet"; row.note = "Sheet chưa ghi ngày kết thúc"; return row; }
+  row.diff = t.diffDays(ev.endDate, sheet);
+  row.kind = row.diff === 0 ? "ok" : row.diff < 0 ? "early" : "late";
+  var cal = tr && rec.schoolDayMode === "cal";
+  row.got = sheet < rec.onboard ? 0 : cal ? t.diffDays(rec.onboard, sheet) + 1 : tr ? auDays(ev.grid, rec.onboard, sheet, ctx.hol) : t.countSessions(ev.grid, rec.onboard, sheet, ctx.hol);
+  if (row.kind !== "ok" && !tr) row.why = auWhy(rec, sheet, ev, ctx);
+  return row;
+}
+function auRun(text, src, quiet) {
+  var a = Kt(String(text || ""));
+  if (a.length < 2) return rt("Chưa có dữ liệu để đối chiếu", "error");
+  var o = -1;
+  for (var d = 0; d < Math.min(5, a.length); d++) if (a[d].map(Bt).filter(Boolean).length >= 2) { o = d; break; }
+  if (o < 0) return rt("Không nhận ra dòng tiêu đề, hãy chép cả dòng tiêu đề", "error");
+  var cols = a[o].map(Bt);
+  if (cols.indexOf("name") < 0) return rt('Không thấy cột "Họ và tên"', "error");
+  if (cols.indexOf("endAny") < 0) return rt('Không thấy cột "Ngày kết thúc" để đối chiếu', "error");
+  var ctx = auCtx(), rows = [];
+  a.slice(o + 1).forEach(function (n) {
+    var e = {};
+    cols.forEach(function (k, i) { if (k) e[k] = n[i]; });
+    if (!e.name || !String(e.name).trim()) return;
+    var has = function (k) { return String(e[k] || "").trim() !== ""; };
+    var own = has("onboard") && (has("schedule") || has("perWeek") || has("schoolDays"));
+    var base = own ? null : auFind(e);
+    var rec = base ? Object.assign({}, base) : L({ name: e.name, onboard: e.onboard, track: e.track, schedule: e.schedule, perWeek: e.perWeek, absences: e.absences, makeups: e.makeups,
+      schoolEnd: e.schoolEnd, schoolDays: e.schoolDays, schoolDayMode: e.schoolDayMode ? (/lien tuc|^cal/.test(t.stripVN(String(e.schoolDayMode))) ? "cal" : "work") : "" });
+    rec.endFixed = ""; rec.stopDate = ""; rec.stopped = false;
+    rows.push(auRow(rec, t.parseDate(e.endAny), String(e.name).trim(), !!base, ctx));
+  });
+  if (!rows.length) return rt("Không có dòng nào có họ tên", "error");
+  var order = { early: 0, late: 1, na: 2, nosheet: 3, skip: 4, ok: 5 };
+  rows.forEach(function (r0, i) { r0.i = i; });
+  rows.sort(function (p, q2) { return order[p.kind] - order[q2.kind] || p.i - q2.i; });
+  auQ.rows = rows; auQ.src = src || "paste"; auQ.at = c(); auQ.text = String(text || "");
+  if (!quiet) xt();
+}
+/* Bảng mẫu để xem trang hoạt động: ngày trong Sheet được cố ý ghi sai ở vài dòng (quên ngày lễ, quên buổi nghỉ, ước theo số tuần). */
+function auSample(quiet) {
+  var ctx = auCtx(), req = ctx.required || 88, none = {};
+  var F = "T2 S+C, T3 S+C, T4 S+C, T5 S+C, T6 S+C";
+  var defs = [
+    ["Lê Hoàng Anh", "2026-12-07", F, 0, 0, "dung"],
+    ["Trần Thu Trang", "2026-12-14", "T2 S+C, T3 S+C, T4 S+C", 2, 0, "quenLe"],
+    ["Phạm Đức Minh", "2026-11-02", "T2 S, T3 S, T4 S, T5 S, T6 S", 4, 1, "quenNghi"],
+    ["Đỗ Ngọc Lan", "2027-01-05", "T2 S+C, T4 S+C, T6 S+C", 0, 0, "dung"],
+    ["Vũ Quang Huy", "2026-11-23", "T3 S+C, T5 S+C, T7 S", 0, 2, "quenNghi"],
+    ["Ngô Minh Thư", "2026-12-01", F, 0, 0, "theoTuan"],
+    ["Bùi Thanh Tâm", "2027-01-12", "T2 C, T3 C, T4 C, T5 C, T6 C", 0, 0, "trong"],
+    ["Hồ Gia Bảo", "2026-12-21", "T2 S+C, T3 S+C, T5 S+C", 1, 1, "dung"]
+  ];
+  var lines = ["Họ và tên\tNgày onboard\tLịch đăng ký\tSố buổi nghỉ\tSố buổi làm bù\tNgày kết thúc dự kiến"];
+  defs.forEach(function (d) {
+    var g = t.parseGrid(d[2]), need = Math.max(0, req + d[3] - d[4]), end = "";
+    if (d[5] === "dung") end = t.computeEndDate(d[1], g, need, ctx.hol);
+    else if (d[5] === "quenLe") end = t.computeEndDate(d[1], g, need, none);
+    else if (d[5] === "quenNghi") end = t.computeEndDate(d[1], g, req, ctx.hol);
+    else if (d[5] === "theoTuan") end = t.addDays(d[1], Math.ceil(need / t.gridCount(g)) * 7 - 3);
+    lines.push([d[0], t.fmtDate(d[1]), d[2], d[3], d[4], end ? t.fmtDate(end) : ""].join("\t"));
+  });
+  auRun(lines.join("\n"), "sample", quiet);
+}
+function auBadge(row) {
+  if (row.kind === "ok") return '<span class="badge t-green">Khớp</span>';
+  if (row.kind === "early") return '<span class="badge t-red">Sớm hơn ' + -row.diff + " ngày</span>";
+  if (row.kind === "late") return '<span class="badge t-amber">Muộn hơn ' + row.diff + " ngày</span>";
+  return '<span class="badge t-gray">' + (row.kind === "nosheet" ? "Chưa ghi" : row.kind === "skip" ? "Không đối chiếu" : "Chưa tính được") + "</span>";
+}
+function auNote(row) {
+  var u = " " + row.unit;
+  if (row.kind === "ok") return "Đủ " + row.need + u;
+  if (row.kind === "early") return "Tới ngày trong Sheet mới được " + row.got + "/" + row.need + u + (row.why ? " · có thể " + row.why : "");
+  if (row.kind === "late") return "Đã đủ " + row.need + u + " từ " + t.fmtDate(row.app) + (row.why ? " · có thể " + row.why : "");
+  return row.note;
+}
+function auStats(rows) {
+  var k = { ok: 0, early: 0, late: 0, other: 0 };
+  rows.forEach(function (r0) { if (k[r0.kind] !== undefined) k[r0.kind]++; else k.other++; });
+  return k;
+}
+function auDur(sec) {
+  sec = Math.max(0, Math.round(sec));
+  var m = Math.floor(sec / 60), s2 = sec % 60;
+  return (m ? m + " phút " : "") + s2 + " giây";
+}
+function auTimes() { var a = S("auTimes"); return Array.isArray(a) ? a : []; }
+function auSum() {
+  var ctx = auCtx(), list = O.interns.map(function (n) { return { n: n, e: B(n) }; });
+  var live = list.filter(function (x2) { return x2.e.status !== "done" && x2.e.status !== "stopped"; });
+  var res = { live: live.length, auto: 0, sess: 0, hol: 0, miss: 0, on7: 0, end7: 0 };
+  live.forEach(function (x2) {
+    var e = x2.e, n = x2.n;
+    if (e.status === "missing") res.miss++;
+    if (e.daysToOnboard !== null && e.daysToOnboard >= 0 && e.daysToOnboard <= 7) res.on7++;
+    if (e.daysToEnd !== null && e.daysToEnd >= 0 && e.daysToEnd <= 7) res.end7++;
+    if (n.track !== "Trường" && e.endSource === "auto" && e.grid) {
+      res.auto++; res.sess += e.need;
+      for (var d = n.onboard, i = 0; d <= e.endDate && i < 4000; i++, d = t.addDays(d, 1))
+        if (ctx.hol[d] && t.sessionsOn(e.grid, d, {}) > 0) res.hol++;
+    }
+  });
+  return res;
+}
+function auSumText() {
+  var m = auSum(), tm = auTimes(), L2 = ["TTS Manager · tóm tắt ngày " + t.fmtDate(l())];
+  L2.push("- Đang theo dõi: " + m.live + " thực tập sinh; " + m.miss + " hồ sơ thiếu dữ liệu.");
+  L2.push("- Ngày kết thúc tự tính cho " + m.auto + " người: tổng " + m.sess + " buổi theo lịch, tự bỏ qua " + m.hol + " ngày lễ trùng lịch làm.");
+  L2.push("- 7 ngày tới: " + m.on7 + " người vào làm, " + m.end7 + " người kết thúc.");
+  if (auQ.rows) {
+    var k = auStats(auQ.rows);
+    L2.push("- Đối chiếu với Google Sheet" + (auQ.src === "sample" ? " (bảng mẫu)" : "") + " lúc " + v(auQ.at) + ": " + auQ.rows.length + " dòng, " + k.ok + " khớp, " + k.early + " ghi sớm hơn quy định, " + k.late + " ghi muộn hơn.");
+  }
+  if (tm.length) {
+    var avg = tm.reduce(function (a2, b2) { return a2 + b2; }, 0) / tm.length;
+    L2.push("- Tính tay một người: trung bình " + auDur(avg) + " (đo " + tm.length + " lần); " + m.live + " người là khoảng " + Math.round(avg * m.live / 60) + " phút mỗi lần rà soát.");
+  }
+  return L2;
+}
+function auPage(route) {
+  if (route && route.id === "mau" && !auQ.rows) auSample(true); /* #/doi-chieu/mau: mở sẵn bảng mẫu */
+  var head = '<div class="page-head"><div><h1>Đối chiếu</h1><p>Dán danh sách đang dùng trong Google Sheet, kể cả cột ngày kết thúc, rồi bấm Đối chiếu. Trang so với ngày tính theo quy định ' + (auCtx().required || 88) + " buổi.</p></div></div>";
+  var rows = auQ.rows, res = "";
+  if (rows) {
+    var k = auStats(rows);
+    res = '<div class="au-stats">' +
+      '<div><b class="t-green-x">' + k.ok + "</b><span>khớp</span></div>" +
+      '<div><b class="t-red-x">' + k.early + "</b><span>Sheet ghi sớm hơn</span></div>" +
+      '<div><b class="t-amber-x">' + k.late + "</b><span>Sheet ghi muộn hơn</span></div>" +
+      "<div><b>" + k.other + "</b><span>chưa đối chiếu được</span></div></div>" +
+      (auQ.src === "sample" ? '<div class="note gray" style="margin:12px 0 0">Bảng mẫu: ngày trong Sheet được cố ý ghi sai ở vài dòng để thấy cách trang báo lệch.</div>' : "") +
+      '<div class="tbl-wrap au-wrap" style="margin-top:12px"><table class="tbl au-tbl au-main"><thead><tr><th>Thực tập sinh</th><th>Trong Sheet</th><th>Theo quy định</th><th>Kết quả</th><th>Ghi chú</th><th class="act"></th></tr></thead><tbody>' +
+      rows.map(function (row, i) {
+        return "<tr><td><b>" + r(row.name) + "</b>" + (row.matched ? '<div class="sub">lấy lịch từ hồ sơ đã có</div>' : "") + '</td><td data-l="Trong Sheet: ">' + (row.sheet ? t.fmtDate(row.sheet) : "—") + '</td><td data-l="Theo quy định: ">' + (row.app ? t.fmtDate(row.app) : "—") + "</td><td>" + auBadge(row) + "</td><td>" + r(auNote(row)) + "</td><td class=\"act\">" +
+          (row.diff !== null ? '<button class="btn btn-sm btn-ghost" data-act="au-detail" data-i="' + i + '" type="button">Cách tính</button>' : "") + "</td></tr>";
+      }).join("") + "</tbody></table></div>" +
+      '<div class="head-actions" style="margin-top:12px"><button class="btn btn-sm" data-act="au-csv" type="button">' + M("download", 15) + "Tải kết quả CSV</button></div>";
+  }
+  var card1 = '<div class="card" style="margin-bottom:16px"><div class="card-head"><h3>Đối chiếu ngày kết thúc</h3></div><div class="card-body">' +
+    '<textarea class="inp paste-box" id="au-paste" rows="4" spellcheck="false" placeholder="Trong Google Sheet: chọn danh sách, kể cả dòng tiêu đề và cột Ngày kết thúc, bấm Ctrl+C. Bấm vào đây, Ctrl+V.">' + r(auQ.text) + '</textarea>' +
+    '<div class="head-actions" style="margin-top:12px"><button class="btn btn-pri" data-act="au-run" type="button">' + M("check", 16) + 'Đối chiếu</button><button class="btn" data-act="au-sample" type="button">Dùng bảng mẫu</button></div>' + res + "</div></div>";
+  var tm = auTimes(), run = auQ.run;
+  var card2 = '<div class="card" style="margin-bottom:16px"><div class="card-head"><h3>Đo thời gian tính tay</h3></div><div class="card-body">' +
+    '<p class="muted" style="margin:0 0 12px">Bấm Bắt đầu, tính tay ngày kết thúc cho một người như bạn vẫn làm, xong bấm Xong. Đo vài người để lấy trung bình.</p>' +
+    (run ? '<div class="au-clock" id="au-clock">' + auDur((c() - run) / 1000) + '</div><div class="head-actions"><button class="btn btn-pri" data-act="au-stop" type="button">' + M("check", 16) + 'Xong</button><button class="btn btn-ghost" data-act="au-cancel" type="button">Huỷ</button></div>'
+      : '<div class="head-actions"><button class="btn btn-pri" data-act="au-start" type="button">Bắt đầu</button>' + (tm.length ? '<button class="btn btn-ghost" data-act="au-clear" type="button">Xoá kết quả đo</button>' : "") + "</div>") +
+    (tm.length ? '<div class="facts" style="margin-top:14px">' + tm.map(function (sec, i) { return '<div class="fact"><div class="k">Lần ' + (i + 1) + '</div><div class="v">' + auDur(sec) + "</div></div>"; }).join("") +
+      '<div class="fact"><div class="k">Trung bình</div><div class="v">' + auDur(tm.reduce(function (a2, b2) { return a2 + b2; }, 0) / tm.length) + "</div></div></div>" : "") + "</div></div>";
+  var card3 = '<div class="card"><div class="card-head"><h3>Tóm tắt cho quản lý</h3></div><div class="card-body"><ul class="au-sum">' +
+    auSumText().slice(1).map(function (x2) { return "<li>" + r(x2.replace(/^- /, "")) + "</li>"; }).join("") + "</ul>" +
+    '<div class="head-actions" style="margin-top:12px"><button class="btn btn-sm" data-act="au-copy" type="button">' + M("copy", 15) + "Sao chép tóm tắt</button></div></div></div>";
+  return head + card1 + card2 + card3;
+}
+function auDetail(i) {
+  var row = auQ.rows && auQ.rows[+i];
+  if (!row) return;
+  var rec = row.rec, ctx = auCtx(), ev = t.evaluate(rec, ctx), g = ev.grid, tr = rec.track === "Trường", cal = tr && rec.schoolDayMode === "cal";
+  if (!ev.endDate) return rt("Chưa đủ dữ liệu để tính", "error");
+  var req = ctx.required || 88, body = "";
+  if (cal) {
+    body = '<p>Đếm ngày liên tục: từ <b>' + t.fmtDate(rec.onboard) + "</b>, đủ " + ev.need + " ngày là <b>" + t.fmtDate(ev.endDate, true) + "</b>.</p>";
+  } else {
+    body = '<div class="facts" style="margin-bottom:14px">' +
+      '<div class="fact"><div class="k">Lịch đăng ký</div><div class="v">' + r(t.formatGrid(g)) + "<small> · " + t.gridCount(g) + " buổi/tuần" + (ev.estimated ? " (ước theo số buổi)" : "") + "</small></div></div>" +
+      '<div class="fact"><div class="k">Cần đủ</div><div class="v">' + (tr ? ev.need + " ngày có buổi làm" : req + (rec.absences ? " + " + rec.absences + " nghỉ" : "") + (rec.makeups ? " − " + rec.makeups + " làm bù" : "") + " = " + ev.need + " buổi") + "</div></div></div>";
+    var last = row.sheet && row.sheet > ev.endDate ? row.sheet : ev.endDate, wk = t.startOfWeek(rec.onboard), sum = 0, trs = "";
+    for (var n = 0; wk <= last && n < 600; n++, wk = t.addDays(wk, 7)) {
+      var add = 0, skip = [], mark = [];
+      for (var j = 0; j < 7; j++) {
+        var d = t.addDays(wk, j);
+        if (d < rec.onboard || d > last) continue;
+        var plan = t.sessionsOn(g, d, {});
+        if (plan && ctx.hol[d]) skip.push(t.fmtShort(d));
+        else if (plan) add += tr ? 1 : plan;
+        if (d === ev.endDate) mark.push("đủ " + ev.need + " " + row.unit);
+        if (d === row.sheet && row.sheet !== ev.endDate) mark.push("ngày trong Sheet");
+      }
+      sum += add;
+      trs += "<tr" + (mark.length ? ' class="au-hit"' : "") + "><td>" + t.fmtShort(wk < rec.onboard ? rec.onboard : wk) + "–" + t.fmtShort(t.addDays(wk, 6) > last ? last : t.addDays(wk, 6)) + "</td><td>" + add + "</td><td><b>" + sum + "</b></td><td>" + (skip.length ? "Lễ: " + skip.join(", ") : "") + (mark.length ? (skip.length ? " · " : "") + "<b>" + mark.join(", ") + "</b>" : "") + "</td></tr>";
+    }
+    body += '<div class="tbl-wrap au-wrap"><table class="tbl au-tbl au-week"><thead><tr><th>Tuần</th><th>' + (tr ? "Ngày" : "Buổi") + "</th><th>Cộng dồn</th><th>Ghi chú</th></tr></thead><tbody>" + trs + "</tbody></table></div>";
+  }
+  var m = ct({ title: "Cách tính · " + row.name, sub: "Kết thúc theo quy định: " + t.fmtDate(ev.endDate, true) + (row.sheet ? " · trong Sheet: " + t.fmtDate(row.sheet) : ""), size: "lg", body: body,
+    foot: '<button class="btn" type="button" data-no>Đóng</button>' });
+  m.foot.querySelector("[data-no]").onclick = function () { m.close(); };
+}
+function auCsv() {
+  if (!auQ.rows) return;
+  var out = ["Họ và tên,Ngày trong Sheet,Ngày theo quy định,Lệch (ngày),Kết quả,Ghi chú"];
+  auQ.rows.forEach(function (row) {
+    var res = { ok: "Khớp", early: "Sheet sớm hơn", late: "Sheet muộn hơn", na: "Chưa tính được", nosheet: "Sheet chưa ghi", skip: "Không đối chiếu" }[row.kind];
+    out.push([row.name, row.sheet ? t.fmtDate(row.sheet) : "", row.app ? t.fmtDate(row.app) : "", row.diff === null ? "" : row.diff, res, auNote(row)].map(Wt).join(","));
+  });
+  x("doi-chieu-ngay-ket-thuc-" + l() + ".csv", "﻿" + out.join("\r\n"), "text/csv;charset=utf-8");
+}
+function auStop(save) {
+  var sec = auQ.run ? (c() - auQ.run) / 1000 : 0;
+  auQ.run = 0; clearInterval(auQ.tick);
+  if (save) {
+    if (sec < 5) rt("Lần đo quá ngắn, chưa ghi", "error");
+    else { var a = auTimes(); a.push(Math.round(sec)); S("auTimes", a.slice(-20)); rt("Đã ghi: " + auDur(sec)); }
+  }
+  xt();
+}
+var auActs = {
+  "au-run": function () { var b = s("#au-paste"); auRun(b ? b.value : "", "paste"); },
+  "au-sample": function () { auSample(); },
+  "au-detail": function (el) { auDetail(el.dataset.i); },
+  "au-csv": function () { auCsv(); },
+  "au-copy": function () { w(auSumText().join("\n")); },
+  "au-start": function () {
+    auQ.run = c(); clearInterval(auQ.tick);
+    auQ.tick = setInterval(function () { var el = s("#au-clock"); if (!auQ.run || !el) return; el.textContent = auDur((c() - auQ.run) / 1000); }, 1000);
+    xt();
+  },
+  "au-stop": function () { auStop(true); },
+  "au-cancel": function () { auStop(false); },
+  "au-clear": function () { S("auTimes", []); xt(); }
+};
+function V(){var n=O.settings;H={today:l(),required:+n.required||88,remindOnboardDays:+n.remindOnboardDays,
 remindEndDays:+n.remindEndDays,hol:t.holidayMap(O.holidays.items)};j={};O.interns.forEach(function(n){j[n.id]=t.evaluate(n,H)});return H}function B(n){return j[n.id]||t.evaluate(n,H||V())}function K(t){t=String(t||"").trim();return t?t.charAt(0).toLocaleUpperCase("vi")+t.slice(1):""}var W="var e=getCfg_(SpreadsheetApp.getActive()),a=HtmlService.createHtmlOutput('<div style=\"font-family:Segoe UI,Arial;font-size:14px;line-height:1.6\"><p><b>Mã token:</b><br><input style=\"width:100%;font-size:14px;padding:6px\" value=\"'+e.token+'\" onclick=\"this.select()\" readonly></p><p><b>URL Web App:</b> Triển khai → Quản lý các bản triển khai → sao chép URL kết thúc bằng <code>/exec</code>.</p><p>Dán URL và token vào web quản lý TTS ở trang <b>Đồng bộ Google Sheet</b> → <b>Lưu & kiểm tra kết nối</b>.</p><p><b>Tab master:</b> '+(e.masterTab?(e.masterTab+\"\").replace(/[<>&\"]/g,\"\"):\"chưa chọn (menu 📋 TTS → Chọn tab master)\")+\"</p><p>Phiên bản \"+t+\"</p></div>\").setWidth(520).setHeight(380)\n;SpreadsheetApp.getUi().showModalDialog(a,\"TTS Manager — kết nối\")}\n\n";function R(){return fetch("Code.gs.txt",{cache:"no-store"}).then(function(t){
 if(!t.ok)throw new Error;return t.text()}).then(function(t){return t.replace(/\s+$/,"")+"\n"+(W.charAt(0)==="@"?"":W)})}function F(){var t={};O.interns.forEach(function(n){if(n.team)t[n.team]=1});return Object.keys(t).sort()}function X(t){for(var n=0;n<O.interns.length;n++)if(O.interns[n].id===t)return O.interns[n];return null}var z=[["tracking","Đang theo dõi",function(t){
 return t!=="done"&&t!=="stopped"}],["upcoming","Chưa vào làm",function(t){return t==="waiting"||t==="soon_onboard"||t==="onboard_today"}],["active","Đang thực tập",function(t){return t==="active"}],["ending","Sắp kết thúc",function(t){return t==="ending"||t==="end_today"}],["missing","Thiếu dữ liệu",function(t){return t==="missing"}],["done","Đã hoàn thành",function(t){return t==="done"
@@ -104,11 +358,11 @@ window.focus();location.hash=t.internId?"#/interns/"+encodeURIComponent(t.intern
 body:'<div style="color:var(--muted);line-height:1.6">'+(t.html||r(t.body||""))+"</div>"+(t.typeWord?'<div class="field" style="margin-top:14px"><label>Gõ <code>'+r(t.typeWord)+'</code> để xác nhận</label><input class="inp" id="cf-word" autocomplete="off"></div>':""),
 foot:'<button class="btn" data-no type="button">'+r(t.cancel||"Huỷ")+'</button><button class="btn '+(t.danger?"btn-danger solid":"btn-pri")+'" data-yes type="button">'+r(t.ok||"Đồng ý")+"</button>"});var a=false;e.onclose=function(){if(!a)n(false)};e.foot.querySelector("[data-no]").onclick=function(){e.close()};e.foot.querySelector("[data-yes]").onclick=function(){if(t.typeWord){
 var i=s("#cf-word",e.el);if(i.value.trim().toUpperCase()!==t.typeWord){i.classList.add("err");i.focus();return}}a=true;n(true);e.close()};setTimeout(function(){var n=t.typeWord?s("#cf-word",e.el):e.foot.querySelector("[data-yes]");if(n)n.focus()},80)})}var ut={dashboard:"Tổng quan",interns:"Thực tập sinh",notifications:"Thông báo",holidays:"Ngày nghỉ lễ",sync:window.TTS_HOST==="artifact"?"Google Sheet":"Đồng bộ Google Sheet",
-settings:"Cài đặt"};function ht(){var t=location.hash.replace(/^#\/?/,"");var n=t.split("/");var e=n[0]||"dashboard";if(!ut[e])e="dashboard";return{page:e,id:n[1]?decodeURIComponent(n[1]):""}}function vt(t){if(location.hash!==t)location.hash=t;else xt()}function pt(){
+"doi-chieu":"Đối chiếu",settings:"Cài đặt"};function ht(){var t=location.hash.replace(/^#\/?/,"");var n=t.split("/");var e=n[0]||"dashboard";if(!ut[e])e="dashboard";return{page:e,id:n[1]?decodeURIComponent(n[1]):""}}function vt(t){if(location.hash!==t)location.hash=t;else xt()}function pt(){
 return(i?'<div class="banner"><b>Bản xem thử.</b> Dữ liệu mẫu — mọi thay đổi chỉ nằm trong trang này, không lưu và không đồng bộ Google Sheet.</div>':"")+'<div class="layout">'+'<aside class="sidebar"><div class="brand"><div class="brand-mark">'+M("cal",20)+"</div><div><b>TTS Manager</b><small>Quản lý thực tập sinh</small></div></div>"+'<nav class="nav" id="nav"></nav><div class="side-foot" id="side-foot"></div></aside>'+'<div class="content"><header class="topbar"><div class="brand-mark">'+M("cal",18)+'</div><b id="top-title">Tổng quan</b>'+'<button class="icon-btn" data-act="sync-now" aria-label="Đồng bộ" id="top-sync">'+M("sync",20)+"</button>"+'<a class="icon-btn" href="#/notifications" aria-label="Thông báo" id="top-bell">'+M("bell",20)+"</a></header>"+'<main class="main" id="main"></main></div></div>'+'<nav class="bottomnav" id="bottomnav"></nav><div id="drawer-root"></div><div id="modal-root"></div><div id="toasts" aria-live="polite"></div>'
 }function gt(t){var n=it(),e=O.interns.filter(function(t){return B(t).status==="missing"}).length
-;var a=[["dashboard","home","Tổng quan",""],["interns","users","Thực tập sinh",O.interns.length?'<span class="count soft">'+O.interns.length+"</span>":""],["notifications","bell","Thông báo",n?'<span class="count">'+(n>99?"99+":n)+"</span>":""],["holidays","calx","Ngày nghỉ lễ",""],["sync","sync",window.TTS_HOST==="artifact"?"Google Sheet":"Đồng bộ Google Sheet",""],["settings","gear","Cài đặt",e?"":""]];return a.map(function(n){
-return'<a href="#/'+n[0]+'" class="'+(t===n[0]?"on":"")+'">'+M(n[1],19)+"<span>"+n[2]+"</span>"+n[3]+"</a>"}).join("")}function ft(t){var n=it();var e=["holidays","sync","settings"].indexOf(t)>=0
+;var a=[["dashboard","home","Tổng quan",""],["interns","users","Thực tập sinh",O.interns.length?'<span class="count soft">'+O.interns.length+"</span>":""],["notifications","bell","Thông báo",n?'<span class="count">'+(n>99?"99+":n)+"</span>":""],["holidays","calx","Ngày nghỉ lễ",""],["sync","sync",window.TTS_HOST==="artifact"?"Google Sheet":"Đồng bộ Google Sheet",""],["doi-chieu","check","Đối chiếu",""],["settings","gear","Cài đặt",e?"":""]];return a.map(function(n){
+return'<a href="#/'+n[0]+'" class="'+(t===n[0]?"on":"")+'">'+M(n[1],19)+"<span>"+n[2]+"</span>"+n[3]+"</a>"}).join("")}function ft(t){var n=it();var e=["holidays","sync","doi-chieu","settings"].indexOf(t)>=0
 ;return'<a href="#/dashboard" class="'+(t==="dashboard"?"on":"")+'">'+M("home",22)+"Tổng quan</a>"+'<a href="#/interns" class="'+(t==="interns"?"on":"")+'">'+M("users",22)+"TTS</a>"+'<button type="button" data-act="add-intern" aria-label="Thêm thực tập sinh"><span class="fab">'+M("plus",24)+"</span></button>"+'<a href="#/notifications" class="'+(t==="notifications"?"on":"")+'">'+M("bell",22)+"Thông báo"+(n?'<span class="cnt">'+(n>99?"99+":n)+"</span>":"")+"</a>"+'<button type="button" data-act="more-menu" class="'+(e?"on":"")+'">'+M("grid",22)+"Thêm</button>"
 }function bt(){if(i)return{dot:"off",t:"Bản xem thử",d:"Không đồng bộ"};if(window.TTS_HOST==="artifact"&&!nt.configured())return{dot:window.TTS_STORE==="memory"?"err":"ok",t:window.TTS_STORE_LABEL||"",d:"Google Sheet: nhập/xuất CSV"};if(!nt.configured())return{dot:"off",t:"Chưa kết nối Google Sheet",d:"Bấm để cài đặt"};if(nt.busy||O.sync.lastStatus==="busy")return{dot:"busy",t:"Đang đồng bộ…",d:""};if(O.sync.lastStatus==="error")return{dot:"err",t:"Lỗi đồng bộ",d:O.sync.lastError};var t=O.interns.filter(function(t){return t.dirty
 }).length+O.deleted.filter(function(t){return!t.synced}).length;return{dot:"ok",t:t?t+" thay đổi chờ đồng bộ":"Đã đồng bộ",d:O.sync.lastSync?p(O.sync.lastSync):"Chưa đồng bộ lần nào"}}function mt(){var t=bt();var e=s("#side-foot")
@@ -263,7 +517,7 @@ return'<option value="'+e+'"'+(+t.emailHour===e?" selected":"")+">"+e+" giờ</o
 ;if(!t)return n+'<div class="muted">Đang tải…</div></div></div>';if(!t.enabled)return n+'<p class="muted" style="margin:0">Bật để mở chính web này trên iPhone / Android đang dùng <b>cùng mạng Wi-Fi</b> với máy tính. Không cần cài thêm hay đưa lên web nào khác — điện thoại và máy tính dùng chung một dữ liệu.</p></div></div>';var e=t.urls[0]||""
 ;return n+(e?'<div style="display:flex;gap:18px;align-items:center;flex-wrap:wrap"><div class="qr">'+window.TTSQR.svg(e,4)+'</div><div class="grow" style="min-width:190px">'+'<div class="muted" style="font-size:13px">Địa chỉ trên điện thoại</div><div style="font-weight:700;font-size:17px;word-break:break-all">'+r(e)+"</div>"+'<div class="help" style="margin-top:8px">Quét mã là vào thẳng, không cần đăng nhập.</div></div></div>':'<div class="note amber">Máy tính chưa kết nối Wi-Fi / mạng nội bộ nên điện thoại chưa thể vào.</div>')+(t.urls.length>1?'<div class="help">Nếu không vào được, thử địa chỉ khác: '+t.urls.slice(1).map(r).join(" · ")+"</div>":"")+'<ol class="steps" style="margin-top:16px"><li>Điện thoại kết nối <b>cùng Wi-Fi</b> với máy tính này.</li><li>Mở <b>Camera</b> quét mã QR (hoặc gõ địa chỉ vào Safari) là vào thẳng app.</li><li>iPhone: bấm <b>Chia sẻ → Thêm vào MH chính</b> để có biểu tượng như ứng dụng.</li></ol>'+'<div class="note gray">'+(G.os==="darwin"?"Nếu macOS hỏi có cho phép <b>kết nối mạng đến</b> không, chọn <b>Cho phép</b>.":"Nếu Windows hỏi về <b>Tường lửa</b>, chọn <b>Cho phép</b> cho mạng riêng.")+" Khi đang bật, TTS Manager vẫn <b>chạy ngầm</b> sau khi đóng cửa sổ để điện thoại vào được. Nên bật khi dùng Wi-Fi ở nhà hoặc công ty.</div>"+(t.autostartSupported?'<div class="set-row" style="margin-top:10px"><div><div class="k">Tự chạy ngầm khi mở máy</div><div class="d">Bật máy tính là điện thoại vào được ngay, không cần mở cửa sổ</div></div><label class="switch"><input type="checkbox" data-lan-auto'+(t.autostart?" checked":"")+"><span></span></label></div>":"")+'<div class="set-row"><div><div class="k">Thoát hẳn TTS Manager</div><div class="d">Tắt cả phần chạy ngầm trên máy tính</div></div><button class="btn btn-sm btn-danger" data-act="app-quit" type="button">Thoát</button></div>'+"</div></div>"
 }function Yt(){var t=s("#lan-card");if(t)t.outerHTML=Qt()}function $t(t,n){return fetch(t,n?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(n)}:{cache:"no-store"}).then(function(t){return t.ok?t.json():t.text().then(function(n){throw new Error(n||"HTTP "+t.status)})}).then(function(t){q.lan=t;Yt();return t})}function Zt(){
-if(G.mode==="desktop"&&!G.remote)$t("api/lan").catch(function(){})}var tn={dashboard:Dt,interns:At,notifications:zt,holidays:Ut,sync:_t,settings:Jt};var nn={"add-intern":function(){Ht()},"edit-intern":function(t){Ht(t.dataset.id)},"del-intern":function(t){qt([t.dataset.id])},"open-intern":function(t){vt("#/interns/"+encodeURIComponent(t.dataset.id))},"close-drawer":function(){vt("#/interns")},
+if(G.mode==="desktop"&&!G.remote)$t("api/lan").catch(function(){})}var tn={dashboard:Dt,interns:At,notifications:zt,holidays:Ut,sync:_t,"doi-chieu":auPage,settings:Jt};var nn={"add-intern":function(){Ht()},"edit-intern":function(t){Ht(t.dataset.id)},"del-intern":function(t){qt([t.dataset.id])},"open-intern":function(t){vt("#/interns/"+encodeURIComponent(t.dataset.id))},"close-drawer":function(){vt("#/interns")},
 "close-drawer-bg":function(t,n){if(n.target===t)vt("#/interns")},"goto-tab":function(t){q.tab=t.dataset.tab;vt("#/interns")},tab:function(t){q.tab=t.dataset.tab;q.selected={};xt()},"bulk-clear":function(){q.selected={};en()},"bulk-del":function(){qt(Object.keys(q.selected).filter(function(t){return q.selected[t]}))},"cal-mode":function(t){q.calMode=t.dataset.mode;S("calMode",q.calMode);xt()},
 "cal-nav":function(n){var e=+n.dataset.d;if(!e)q.calAnchor=l();else if(q.calMode==="month"){var a=q.calAnchor.split("-");var i=+a[1]-1+e;var s=+a[0]+Math.floor(i/12);i=(i%12+12)%12;q.calAnchor=s+"-"+t.pad(i+1)+"-01"}else q.calAnchor=t.addDays(q.calAnchor,e*(q.calMode==="week"?7:21));xt()},"cal-day":function(t){q.calMode="week";q.calAnchor=t.dataset.day;xt()},chk:function(t){var n=X(t.dataset.id)
 ;if(!n)return;n.checklist=n.checklist||{};n.checklist[t.dataset.key]=!n.checklist[t.dataset.key];I(n);P()},step:function(n){var e=X(n.dataset.id);if(!e)return;var a=n.dataset.f;e[a]=Math.max(0,(+e[a]||0)+ +n.dataset.d);I(e);P();var i=B(e);rt((a==="absences"?"Số buổi nghỉ: ":"Số buổi làm bù: ")+e[a]+(i.endDate?" · kết thúc "+t.fmtDate(i.endDate):""))},"log-add":function(n){
@@ -294,8 +548,8 @@ rt("Không khôi phục được: "+t.message,"error")}};e.readAsText(n)};t.clic
 danger:true,typeWord:"XOA"}).then(function(t){if(!t)return;var n=O.sync;O=E();O.sync=Object.assign(n,{lastSync:0,log:[]});O.meta.welcomeDone=true;P({sync:false});rt("Đã xoá toàn bộ dữ liệu")})},"app-quit":function(){lt({title:"Thoát hẳn TTS Manager?",body:"Điện thoại sẽ không vào được cho tới khi bạn mở lại TTS Manager trên máy tính.",ok:"Thoát",danger:true}).then(function(t){if(!t)return
 ;G.flush().then(function(){return fetch("api/quit",{method:"POST"})}).then(function(){document.body.insertAdjacentHTML("beforeend",'<div class="quit-screen"><div><h2 style="margin:0 0 8px">Đã thoát TTS Manager</h2><p class="muted">Bạn có thể đóng cửa sổ này. Mở lại bằng file '+(G.os==="darwin"?"TTS Manager":"TTS-Manager.exe")+".</p></div></div>");setTimeout(function(){try{window.close()}catch(t){}
 },600)})})},"open-folder":function(){fetch("api/open-data",{method:"POST"}).catch(function(){rt("Không mở được thư mục","error")})},"more-menu":function(){var t=ct({title:"Thêm",size:"sm",
-body:'<div class="more-sheet"><a href="#/holidays">'+M("calx",20)+'Ngày nghỉ lễ</a><a href="#/sync">'+M("sync",20)+(window.TTS_HOST==="artifact"?"Google Sheet":"Đồng bộ Google Sheet")+'</a><a href="#/settings">'+M("gear",20)+'Cài đặt</a><a href="#" data-x="csv">'+M("download",20)+"Xuất danh sách CSV</a></div>"});t.el.addEventListener("click",function(n){var e=n.target.closest("a");if(!e)return;if(e.dataset.x==="csv"){n.preventDefault();Rt()}
-t.close()})}};function en(){var t=s("#list-wrap");if(t)t.innerHTML=Nt()}function an(t){if(t.target.closest("#modal-root"))return;var n=t.target.closest("[data-act]");if(!n)return;var e=t.target.closest("[data-stop]");if(e&&n.contains(e))return;var a=nn[n.dataset.act];if(a){if(n.tagName==="A"&&n.getAttribute("href")==="#")t.preventDefault();a(n,t)}}function sn(n){var e=n.target
+body:'<div class="more-sheet"><a href="#/holidays">'+M("calx",20)+'Ngày nghỉ lễ</a><a href="#/sync">'+M("sync",20)+(window.TTS_HOST==="artifact"?"Google Sheet":"Đồng bộ Google Sheet")+'</a><a href="#/doi-chieu">'+M("check",20)+'Đối chiếu</a><a href="#/settings">'+M("gear",20)+'Cài đặt</a><a href="#" data-x="csv">'+M("download",20)+"Xuất danh sách CSV</a></div>"});t.el.addEventListener("click",function(n){var e=n.target.closest("a");if(!e)return;if(e.dataset.x==="csv"){n.preventDefault();Rt()}
+t.close()})}};function en(){var t=s("#list-wrap");if(t)t.innerHTML=Nt()}function an(t){if(t.target.closest("#modal-root"))return;var n=t.target.closest("[data-act]");if(!n)return;var e=t.target.closest("[data-stop]");if(e&&n.contains(e))return;var a=nn[n.dataset.act]||auActs[n.dataset.act];if(a){if(n.tagName==="A"&&n.getAttribute("href")==="#")t.preventDefault();a(n,t)}}function sn(n){var e=n.target
 ;if(e.closest("#modal-root"))return;if(e.dataset.sel!==undefined){q.selected[e.dataset.sel]=e.checked;en();return}if(e.hasAttribute("data-sel-all")){Y().forEach(function(t){q.selected[t.id]=e.checked});en();return}if(e.id==="sy-master"){if(nt.busy){rt("Đang đồng bộ — thử lại sau vài giây","error");xt();return}e.disabled=true;nt.run("test",{setMaster:e.value}).then(function(t){
 if(t)rt(e.value?'Đã nối với tab "'+e.value+'"':"Đã tắt ghi sang tab master");xt()});return}if(e.hasAttribute("data-lan-toggle")){var a=e.checked;e.disabled=true;$t("api/lan",{enabled:a}).then(function(t){rt(t.enabled?"Đã bật — quét mã QR bằng điện thoại":"Đã tắt dùng trên điện thoại")}).catch(function(t){e.checked=!a;e.disabled=false;rt(t.message,"error",{ms:7e3})});return}
 if(e.hasAttribute("data-lan-auto")){$t("api/autostart",{enabled:e.checked}).then(function(t){rt(t.autostart?"Sẽ tự chạy ngầm khi mở máy":"Đã tắt tự chạy khi mở máy")}).catch(function(t){e.checked=!e.checked;rt(t.message,"error")});return}if(e.dataset.chk){var i=X(e.dataset.id);if(!i)return;i.checklist=i.checklist||{};i.checklist[e.dataset.chk]=e.checked;I(i);P();return}

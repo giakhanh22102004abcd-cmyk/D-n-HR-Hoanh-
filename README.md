@@ -18,7 +18,7 @@
 
 ## Tóm tắt
 
-TTS Manager thay việc dò tay hằng ngày của bộ phận Nhân sự khi theo dõi thực tập sinh. Một lõi tính dùng chung cho cả ứng dụng và Apps Script tự tính ngày kết thúc theo quy định 88 buổi (đếm theo lịch đăng ký, bỏ ngày lễ, cộng nghỉ, trừ làm bù). Google Sheet vẫn là nguồn dữ liệu chính; ứng dụng đồng bộ hai chiều, báo ai sắp kết thúc, ai thiếu hồ sơ và dự báo số thực tập sinh 12 tuần tới. Bản giao diện 2.0 (12/2026) làm lại màu sắc và bố cục để Nhân sự nhìn một lần là biết hôm nay cần làm gì. Bản web (thư mục [`web/`](web/)) chạy ngay trên trình duyệt, không cần cài đặt: dán danh sách qua lại với Google Sheet và thêm ngày vào làm, ngày kết thúc vào lịch.
+TTS Manager thay việc dò tay hằng ngày của bộ phận Nhân sự khi theo dõi thực tập sinh. Một lõi tính dùng chung cho cả ứng dụng và Apps Script tự tính ngày kết thúc theo quy định 88 buổi (đếm theo lịch đăng ký, bỏ ngày lễ, cộng nghỉ, trừ làm bù). Google Sheet vẫn là nguồn dữ liệu chính; ứng dụng đồng bộ hai chiều, báo ai sắp kết thúc, ai thiếu hồ sơ và dự báo số thực tập sinh 12 tuần tới. Bản giao diện 2.0 (12/2026) làm lại màu sắc và bố cục để Nhân sự nhìn một lần là biết hôm nay cần làm gì. Bản web (thư mục [`web/`](web/)) chạy ngay trên trình duyệt, không cần cài đặt: dán danh sách qua lại với Google Sheet và thêm ngày vào làm, ngày kết thúc vào lịch. Lõi tính được kiểm chứng bằng một bộ tính viết độc lập trên 20.000 ca ngẫu nhiên (thư mục [`kiem-chung/`](kiem-chung/)); bản web có trang Đối chiếu để doanh nghiệp so ngày kết thúc đang ghi trong Sheet với ngày tính theo quy định.
 
 ## 1. Bài toán doanh nghiệp
 
@@ -84,6 +84,9 @@ TTS Manager thay việc dò tay hằng ngày của bộ phận Nhân sự khi th
 | **Đầu ra** | Như bản máy tính: ngày kết thúc, trạng thái, việc cần làm, dự báo. Thêm: danh sách sao chép để dán lại vào Sheet; tệp lịch `.ics` có ngày vào làm, ngày kết thúc và giờ nhắc 9 giờ sáng, mở được bằng Outlook, Google Calendar, Lịch iPhone |
 | **Cách dùng** | Mở trang → "Dùng thử 11 hồ sơ mẫu", hoặc "Nhập từ Google Sheet" rồi dán (Ctrl+V). Muốn được nhắc khi không mở trang: Thông báo → "Thêm vào lịch" |
 | **Lưu ở đâu** | Trên Claude: lưu riêng theo tài khoản, mở máy khác vẫn thấy. Mở nhiều tab hoặc nhiều máy: nơi khác vừa lưu thì trang cập nhật ngay; mỗi lúc chỉ một nơi được ghi; hai nơi sửa hai ô khác nhau của cùng một hồ sơ thì giữ cả hai, cùng sửa một ô thì lấy bản sửa sau. Chạy thư mục `web/` trên máy: lưu trong trình duyệt |
+| **Đối chiếu** | Dán danh sách đang dùng trong Google Sheet (có cột ngày kết thúc): trang báo từng dòng khớp hay ghi sớm hơn, muộn hơn quy định mấy ngày, đoán nguyên nhân (quên trừ ngày lễ, quên tính buổi nghỉ, làm bù), mở bảng cộng dồn từng tuần để tự đếm lại, tải kết quả CSV. Cùng trang: đồng hồ đo thời gian tính tay, tóm tắt cho quản lý. Thêm `#/doi-chieu/mau` vào địa chỉ trang để mở sẵn bảng mẫu |
+
+<img src="docs/screens/doi-chieu.jpg" width="900" alt="Trang Đối chiếu với bảng mẫu">
 
 **Kiểm thử** (trên bản giả lập tài khoản ở máy, 12/2026):
 
@@ -97,7 +100,14 @@ TTS Manager thay việc dò tay hằng ngày của bộ phận Nhân sự khi th
 - Lỗi tìm ra khi kiểm thử lần hai: bản đầu ghi luân phiên vào hai ô cố định, khi khóa hết hạn giữa lúc ghi thì tab chậm ghi đè lên bản tab kia vừa lưu và làm mất một thay đổi. Đã đổi sang mỗi lần lưu một ô mới và đọc lại mục lục ngay trước khi đổi; thử lại thì không mất.
 - Chưa thử trên trang Claude thật bằng hai máy (cách nền tảng báo thay đổi và cấp khóa mới theo tài liệu), chưa nhập tệp lịch vào từng ứng dụng lịch.
 
-**Phần riêng của bản web:** [`web/boot.js`](web/boot.js) chọn nơi lưu, nén dữ liệu, giữ khóa ghi ngắn hạn, mỗi lần lưu ghi vào một ô mới rồi mới đổi mục lục (mất mạng giữa chừng vẫn còn bản cũ), và nhận thay đổi từ tab hoặc máy khác ngay khi có; hàm gộp ba chiều theo từng ô của hồ sơ (`TTSAbsorb`) nằm trong [`web/app.js`](web/app.js); [`web/vn-date.js`](web/vn-date.js) làm ô ngày dạng ngày/tháng/năm. Giao diện và lõi tính dùng lại của bản máy tính, sửa thêm cho bản web.
+**Kiểm chứng độc lập lõi tính** (thư mục [`kiem-chung/`](kiem-chung/), cách chạy lại trong [`KET-QUA.md`](kiem-chung/KET-QUA.md)):
+
+- Một bộ tính thứ hai bằng Python, viết lại từ chữ của quy tắc (không đọc mã ứng dụng), chạy cùng 20.000 ca ngẫu nhiên với lõi tính của bản web: lịch 1–14 buổi/tuần, qua hai kỳ Tết, có nghỉ, làm bù, diện Trường, người dừng giữa chừng. Hạt giống cố định nên chạy lại ra đúng bộ ca.
+- Lần đầu: ngày kết thúc 20.000/20.000 khớp, số buổi cần 20.000/20.000, số buổi đã làm 19.621/20.000. 379 ca lệch cùng một lỗi: người dừng giữa chừng, qua ngày kết thúc dự kiến thì hiện "88/88 buổi" như đã hoàn thành. Đã sửa trên bản web; chạy lại cả ba con số 20.000/20.000.
+- 6 ca tính tay có lời giải từng tuần (ví dụ toàn thời gian từ 07/12/2026 kết thúc 12/02/2027 vì Tết Dương lịch và Tết Đinh Mùi): khớp 6/6.
+- Trang Đối chiếu: bảng mẫu 8 dòng (cố ý ghi sai vài dòng) báo đúng 3 khớp, 3 sớm hơn, 1 muộn hơn, 1 chưa ghi; dán lại danh sách sao chép từ chính ứng dụng thì 0 dòng lệch. Chưa chạy trên Google Sheet thật của doanh nghiệp.
+
+**Phần riêng của bản web:** [`web/boot.js`](web/boot.js) chọn nơi lưu, nén dữ liệu, giữ khóa ghi ngắn hạn, mỗi lần lưu ghi vào một ô mới rồi mới đổi mục lục (mất mạng giữa chừng vẫn còn bản cũ), và nhận thay đổi từ tab hoặc máy khác ngay khi có; hàm gộp ba chiều theo từng ô của hồ sơ (`TTSAbsorb`) nằm trong [`web/app.js`](web/app.js); [`web/vn-date.js`](web/vn-date.js) làm ô ngày dạng ngày/tháng/năm; trang Đối chiếu nằm trong [`web/app.js`](web/app.js) (các hàm `au…`). Giao diện và lõi tính dùng lại của bản máy tính, sửa thêm cho bản web.
 
 ## 7. Phương pháp và kiến trúc
 
@@ -116,6 +126,10 @@ TTS Manager thay việc dò tay hằng ngày của bộ phận Nhân sự khi th
 | Dự báo | 12 tuần, cảnh báo theo định biên |
 | Giao diện | 2.0: một hệ màu trạng thái, thanh phân bố, bảng 88 ô |
 | Bản web | không cần cài đặt; dán qua lại với Google Sheet; tệp lịch nhắc việc |
+| Độ đúng lõi tính | 20.000/20.000 ca khớp một bộ tính độc lập; 6/6 ca tính tay; tìm và sửa 1 lỗi |
+| Đối chiếu | so ngày trong Sheet với quy định, nêu dòng lệch và nguyên nhân có thể |
+
+Chưa đo số giờ tiết kiệm ở doanh nghiệp thật nên README không nêu con số này. Doanh nghiệp tự đo bằng trang Đối chiếu: dán danh sách đang dùng để xem bao nhiêu dòng lệch, bấm đồng hồ khi tính tay vài người để biết mỗi lần rà soát tốn bao lâu. Căn cứ và cách đo ở mục 6.1 của [bài viết trên Notion](https://www.notion.so/42dadf769ce081f6bd1bcbcb9f7084ec): các đợt kiểm tra bảng tính kỹ trong doanh nghiệp tìm thấy lỗi ở ít nhất 86% số bảng (tài liệu 10).
 
 ## 9. Giới hạn và hướng tiếp theo
 
@@ -126,6 +140,8 @@ TTS Manager thay việc dò tay hằng ngày của bộ phận Nhân sự khi th
 - Bản Windows chưa có giao diện 2.0.
 - Bản web trên Claude không tự đồng bộ với Google Sheet (chỉ sao chép, dán) và mỗi tài khoản một dữ liệu riêng; tệp lịch là bản chụp lúc tải, danh sách đổi thì tải lại.
 - Bản web: hai nơi cùng sửa một ô thì bản sửa sau thắng, người sửa trước chưa được báo.
+- Bản máy tính và `apps-script/Code.gs` vẫn còn lỗi người dừng giữa chừng hiện đủ 88 buổi (mới sửa trên bản web).
+- Danh sách ngày lễ mặc định theo lịch của cơ quan nhà nước; doanh nghiệp tự chọn ngày nghỉ Tết trong khung luật nên cần sửa ở trang Ngày nghỉ lễ.
 
 Đánh giá nhược điểm chi tiết (nguyên nhân kỹ thuật, ảnh hưởng, hướng xử lý) nằm ở mục 7 của [bài viết trên Notion](https://www.notion.so/42dadf769ce081f6bd1bcbcb9f7084ec).
 
@@ -134,7 +150,9 @@ TTS Manager thay việc dò tay hằng ngày của bộ phận Nhân sự khi th
 1. Thêm đăng nhập và phân quyền.
 2. Truy cập an toàn ngoài mạng nội bộ.
 3. Dữ liệu chung cho cả nhóm Nhân sự trên bản web.
-4. Dự báo theo từng bộ phận.
+4. Sửa lỗi người dừng giữa chừng ở bản máy tính và Code.gs; chạy bộ kiểm chứng tự động mỗi lần đổi lõi tính.
+5. Lấy số liệu đối chiếu và thời gian tính tay từ một bộ phận Nhân sự thật.
+6. Dự báo theo từng bộ phận.
 
 ## 10. Tài liệu tham khảo
 
@@ -147,6 +165,10 @@ TTS Manager thay việc dò tay hằng ngày của bộ phận Nhân sự khi th
 7. Desruisseaux B. (2009). *RFC 5545: Internet Calendaring and Scheduling Core Object Specification (iCalendar).* IETF. [rfc-editor.org](https://www.rfc-editor.org/rfc/rfc5545)
 8. Google. *Set a spreadsheet's location and calculation settings.* [support.google.com](https://support.google.com/docs/answer/58515)
 9. Khanna S., Kunal K., Pierce B. C. (2007). *A Formal Investigation of Diff3.* FSTTCS 2007. [cis.upenn.edu](https://www.cis.upenn.edu/~sanjeev/papers/fsttcs07_diff3.pdf)
+10. Panko R. R. (2000). *Spreadsheet Errors: What We Know. What We Think We Can Do.* EuSpRIG 2000. [arxiv.org](https://arxiv.org/abs/0802.3457)
+11. Panko R. R. (2015). *What We Don't Know About Spreadsheet Errors Today.* EuSpRIG 2015. [arxiv.org](https://arxiv.org/abs/1602.02601)
+12. VOV (2025). *Thủ tướng Chính phủ đồng ý phương án nghỉ Tết Bính Ngọ 9 ngày liên tục.* [vov.vn](https://vov.vn/xa-hoi/thu-tuong-chinh-phu-dong-y-phuong-an-nghi-tet-binh-ngo-9-ngay-lien-tuc-post1237646.vov)
+13. Freivalds A. (2014). *Niebel's Methods, Standards, and Work Design*, 13th ed., chương 10 (Time Study). McGraw-Hill. [mheducation.com](https://www.mheducation.com/highered/product/niebel-s-methods-standards-work-design-niebel-freivalds/M9780073376363.html)
 
 Hướng dẫn đầy đủ: [docs/HUONG-DAN.md](docs/HUONG-DAN.md).
 
@@ -220,6 +242,7 @@ Giao diện web (HTML/CSS/JS thuần)  ── máy tính · iPhone · Android
 | Giao diện | HTML, CSS, JavaScript | Tổng quan, danh sách, lịch, dự báo, đồng bộ |
 | `web/` | HTML, CSS, JavaScript | Bản web: lưu theo tài khoản Claude hoặc trên trình duyệt, gộp dữ liệu giữa các tab, dán qua lại với Google Sheet, tệp lịch |
 | Kiểm thử | Node.js | Kiểm thử lõi tính và Apps Script trên Sheet giả lập |
+| `kiem-chung/` | Python, Node.js | Kiểm chứng độc lập lõi tính: 20.000 ca ngẫu nhiên và 6 ca tính tay |
 
 ### 5. Quy tắc tính
 
@@ -238,6 +261,8 @@ Giao diện web (HTML/CSS/JS thuần)  ── máy tính · iPhone · Android
 3. Mở ứng dụng → **Đồng bộ Google Sheet** → dán URL và token.
 
 **Bản web trên máy:** trong thư mục `web/`, chạy `python -m http.server 8000` rồi mở `http://localhost:8000`. Dữ liệu lưu trong trình duyệt đó.
+
+**Chạy lại kiểm chứng:** trong thư mục `kiem-chung/`, chạy `python tao-ca.py 20000 ca.json`, `node chay-loi-tinh.js ca.json ung-dung.json`, `python bo-tinh-doc-lap.py ca.json ung-dung.json ngay-le-mac-dinh.json ket-qua.json`, `node ca-tinh-tay.js`.
 
 Hướng dẫn đầy đủ: [docs/HUONG-DAN.md](docs/HUONG-DAN.md). Bản cài đặt Windows và macOS gửi riêng theo yêu cầu.
 

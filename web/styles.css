@@ -38,3 +38,26 @@
 /* khung chọn file CSV: là <label> nên mặc định nằm dòng, viền bị vỡ quanh các khối bên trong */
 .drop { display: block; }
 .drop > .ic { display: block; margin: 0 auto; }
+/* Trang Đối chiếu */
+.au-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:16px}
+.au-stats>div{border:1px solid var(--line2);border-radius:10px;padding:10px 12px}
+.au-stats b{display:block;font-size:24px;line-height:1.15;font-variant-numeric:tabular-nums}
+.au-stats span{color:var(--mu);font-size:13px}
+.t-green-x{color:var(--green)}.t-red-x{color:var(--red)}.t-amber-x{color:var(--amber)}
+.au-tbl td .sub{color:var(--mu);font-size:12.5px}
+.tbl.au-tbl{table-layout:auto;min-width:760px}
+.tbl.au-tbl th:nth-child(n),.tbl.au-tbl td:nth-child(n){display:table-cell;width:auto;white-space:nowrap}
+.tbl.au-tbl td:nth-child(5){white-space:normal;min-width:240px}
+.tbl.au-tbl .act{text-align:right}
+.tbl-wrap.au-wrap{display:block;overflow-x:auto}
+.tbl.au-tbl.au-week{min-width:520px}
+.tbl.au-week td:nth-child(4){white-space:normal}
+.au-clock{font-size:32px;font-weight:700;font-variant-numeric:tabular-nums;margin:2px 0 12px}
+.au-sum{margin:0;padding-left:18px;line-height:1.65}
+.au-hit td{background:var(--pri-50)}
+@media (max-width:640px){.au-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+.tbl.au-tbl.au-main{min-width:0}.au-main thead{display:none}.au-main,.au-main tbody,.au-main tr{display:block}
+.au-main tr{padding:12px 0;border-bottom:1px solid var(--line2)}
+.tbl.au-main td:nth-child(n){display:block;white-space:normal;padding:2px 0;border:0;text-align:left;min-width:0}
+.au-main td[data-l]::before{content:attr(data-l);color:var(--mu)}
+.au-main td:nth-child(4){margin:4px 0}}

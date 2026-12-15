@@ -1,3 +1,5 @@
+[![TTS Manager · Quản lý thực tập sinh · Đặng Gia Khánh](docs/images/portfolio-cover.jpg)](https://giakhanh22102004abcd-cmyk.github.io/#du-an-intern)
+
 # TTS Manager · Theo dõi lịch thực tập và kế hoạch nhân sự
 
 [Portfolio](https://giakhanh22102004abcd-cmyk.github.io/) · [Dự án trên website](https://giakhanh22102004abcd-cmyk.github.io/#du-an-intern) · [Nhật ký dự án](https://app.notion.com/p/TTS-Manager-Qu-n-l-th-c-t-p-sinh-3d09a2d450698201a56681a1526034eb) · [CV PDF](https://giakhanh22102004abcd-cmyk.github.io/assets/Dang-Gia-Khanh-CV.pdf)
@@ -10,15 +12,17 @@ Tôi nhận yêu cầu từ bộ phận nhân sự, phân tích cách đếm bu�
 
 ## Kết quả và phạm vi
 
-**379 trường hợp dừng thực tập sớm bị tính thừa buổi.** Khi ngày hiện tại đã qua mốc kết thúc dự kiến, bản cũ có thể hiển thị đủ số buổi cho người đã nghỉ giữa chừng. Bản sửa giới hạn việc đếm tại ngày dừng thực tế.
+**379 ca mô phỏng bị tính thừa buổi** khi thực tập sinh nghỉ giữa chừng. Sau ngày kết thúc dự kiến, bản cũ có thể hiển thị đủ số buổi cho cả người đã nghỉ. Bản sửa chỉ đếm đến ngày dừng thực tế.
 
-| Dữ liệu so với bộ tính độc lập | Trước khi sửa | Sau khi sửa |
+Bảng ghi số ca khớp với bộ tính Python trong **20.000 ca mô phỏng**.
+
+| Chỉ tiêu | Trước sửa | Sau sửa |
 | --- | ---: | ---: |
-| Ngày kết thúc | 20.000/20.000 | 20.000/20.000 |
-| Số buổi cần hoàn thành | 20.000/20.000 | 20.000/20.000 |
-| Số buổi đã làm | 19.621/20.000 | **20.000/20.000** |
+| Ngày kết thúc | 20.000 | 20.000 |
+| Số buổi cần làm | 20.000 | 20.000 |
+| Số buổi đã làm | 19.621 | **20.000** |
 
-[Báo cáo tháng 12/2026](kiem-chung/KET-QUA.md) ghi kết quả trên **cùng 20.000 ca mô phỏng** ở bản web, bản máy tính và Apps Script sau sửa. Bộ tính Python đối chiếu từng trường với kết quả JavaScript. Cả hai dùng chung danh sách ngày nghỉ. Cần kiểm tra lịch áp dụng thực tế của doanh nghiệp trước khi sử dụng.
+[Báo cáo tháng 12/2026](kiem-chung/KET-QUA.md) ghi nhận cả ba chỉ tiêu đều khớp ở bản web, bản máy tính và Apps Script sau khi sửa. Bộ tính Python đối chiếu từng trường với kết quả JavaScript. Cả hai dùng chung danh sách ngày nghỉ. Cần kiểm tra lịch áp dụng thực tế của doanh nghiệp trước khi sử dụng.
 
 ## Cách kiểm chứng
 
@@ -46,12 +50,14 @@ python -I bo-tinh-doc-lap.py ca.json apps-script.json ngay-le-mac-dinh.json ket-
 
 ## Cách nhân sự sử dụng
 
-| Tình huống | Thao tác | Điều cần kiểm tra |
+| Công việc | Thao tác | Cần kiểm tra |
 | --- | --- | --- |
-| Tiếp nhận thực tập sinh | Nhập ngày bắt đầu, lịch sáng và chiều, diện thực tập | Hồ sơ thiếu dữ liệu, ngày đi làm đầu tiên |
-| Có buổi nghỉ hoặc làm bù | Cập nhật số buổi thay đổi | Ngày kết thúc và số buổi còn lại |
-| Rà soát bảng tính đang dùng | Dán danh sách vào trang Đối chiếu | Chênh lệch giữa ngày đang ghi và ngày tính theo lịch |
-| Lập kế hoạch tuyển bổ sung | Nhập định biên và xem dự báo 12 tuần | Tuần đầu tiên số thực tập sinh dự kiến thấp hơn nhu cầu |
+| Tiếp nhận | Nhập hồ sơ | Dữ liệu còn thiếu |
+| Nghỉ, làm bù | Sửa số buổi | Ngày kết thúc |
+| Đối chiếu | Dán bảng tính | Số ngày chênh lệch |
+| Tuyển thêm | Đặt định biên | Tuần thiếu người |
+
+Khi tiếp nhận, nhập ngày bắt đầu, lịch sáng và chiều cùng diện thực tập. Sau mỗi lần điều chỉnh lịch, kiểm tra số buổi còn lại và đối chiếu ngày kết thúc với bảng tính của nhân sự. Dự báo 12 tuần hiển thị tuần đầu tiên số thực tập sinh thấp hơn định biên.
 
 **Diện công ty** dùng mặc định 88 buổi, có thể thay đổi. Ứng dụng đếm theo lịch đăng ký từ ngày bắt đầu, bỏ ngày nghỉ lễ, cộng số buổi vắng và trừ buổi làm bù khỏi số buổi cần xếp lịch. **Diện trường** dùng số ngày trường yêu cầu, theo ngày làm việc hoặc ngày liên tục.
 
@@ -66,17 +72,15 @@ Nhóm dùng 1.498 hồ sơ mô phỏng để so bốn cách tính tắt. Khi c�
 <details>
 <summary>Xem thêm giao diện quản lý và đồng bộ</summary>
 
-| Danh sách thực tập sinh | Thông báo nhắc việc |
-|---|---|
-| <img src="docs/screens/interns.jpg" alt="Danh sách"> | <img src="docs/screens/notifications.jpg" alt="Thông báo"> |
+![Danh sách thực tập sinh](docs/screens/interns.jpg)
 
-| Đồng bộ Google Sheet | Trên điện thoại |
-|---|---|
-| <img src="docs/screens/sync.jpg" alt="Đồng bộ"> | <img src="docs/screens/mobile.jpg" width="260" alt="Điện thoại"> |
+![Thông báo nhắc việc](docs/screens/notifications.jpg)
 
-| Ngày nghỉ lễ |
-|---|
-| <img src="docs/screens/holidays.jpg" alt="Ngày nghỉ lễ"> |
+![Đồng bộ Google Sheets](docs/screens/sync.jpg)
+
+![Ngày nghỉ lễ](docs/screens/holidays.jpg)
+
+<img src="docs/screens/mobile.jpg" width="260" alt="Giao diện trên điện thoại">
 
 </details>
 

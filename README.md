@@ -28,13 +28,13 @@ Bảng ghi số ca khớp với bộ tính Python trong **20.000 ca mô phỏng*
 
 1. [Trình sinh ca](kiem-chung/tao-ca.py) dùng hạt giống cố định `20261207`. Bộ thử có lịch 1–14 buổi mỗi tuần, ngày nghỉ, buổi bù, trường hợp dừng sớm và hồ sơ theo quy định của trường.
 2. Xem [lõi web](web/engine.js) và [Code.gs 1.14.1](apps-script/Code.gs). Tìm `stopDate` để kiểm tra mốc dừng đếm, sau đó so với [cách tính viết riêng bằng Python](kiem-chung/bo-tinh-doc-lap.py).
-3. Từ thư mục gốc, chạy các lệnh bên dưới với Python 3 và Node.js. Các tệp đầu ra dùng dữ liệu mô phỏng. Bộ thử mặc định đối chiếu bản web.
+3. Từ thư mục gốc, chạy các lệnh bên dưới với Python 3 và Node.js. Các tệp đầu ra dùng dữ liệu mô phỏng. Bộ thử mặc định đối chiếu bản web. Kết quả ghi vào `ket-qua-web-local.json` để giữ nguyên [báo cáo gốc](kiem-chung/ket-qua.json).
 
 ```sh
 cd kiem-chung
 python -I tao-ca.py 20000 ca.json
 node chay-loi-tinh.js ca.json ung-dung.json ../web/engine.js
-python -I bo-tinh-doc-lap.py ca.json ung-dung.json ngay-le-mac-dinh.json ket-qua.json
+python -I bo-tinh-doc-lap.py ca.json ung-dung.json ngay-le-mac-dinh.json ket-qua-web-local.json
 ```
 
 Để kiểm tra riêng Apps Script, dùng lại `ca.json` trong cùng thư mục.

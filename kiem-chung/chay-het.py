@@ -34,6 +34,7 @@ def main():
             passed.append(run(f'{name}: đọc đúng lịch viết tay', 'node', 'doc-lich.js', core))
     passed.append(run('Sáu ca có lời giải tay', 'node', 'ca-tinh-tay.js'))
     passed.append(run('Số buổi viết tay, và ba bản khớp nhau', 'node', 'ca-o-viet-tay.js'))
+    passed.append(run('Nhập danh sách nhiều lần và ghép tab master: không mất người, không ghép nhầm', 'node', 'nhap-bang.js'))
     print(f'{sum(passed)}/{len(passed)} phép kiểm chứng đạt')
     return 0 if all(passed) else 1
 

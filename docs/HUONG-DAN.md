@@ -32,7 +32,7 @@ Web quản lý thực tập sinh (TTS) chạy trên máy tính Windows (file `.e
 - Trang Tổng quan có **thanh phân bố trạng thái**: bấm vào màu để lọc danh sách.
 - Danh sách TTS có ảnh đại diện chữ cái cạnh tên; hồ sơ vẽ **88 buổi thành bảng ô** (ô xanh là buổi đã làm).
 - Giao diện 2.0 không đổi cách tính. Bản 12/2026 sửa một lỗi của lõi tính: thực tập sinh đã dừng giữa chừng, qua ngày kết thúc dự kiến thì hiện đủ 88 buổi; nay hiện đúng số buổi tới ngày dừng. **Code.gs lên 1.14.1: dán lại Code.gs** theo bước 2–3 của mục 0 để Google Sheet tính giống app. Bản Windows (`.exe`) chưa có giao diện 2.0 và chưa có bản sửa này.
-- **27/12/2026, Code.gs lên 1.14.2: dán lại Code.gs** theo bước 2–3 của mục 0. Bản này đọc đúng lịch viết tay như "Sáng T2-T6", "Thứ 2, 4, 6", "T2-T6 trừ T4"; trước đây các câu này bị đọc sai nên ngày kết thúc sai theo. Hồ sơ đã nhập giữ lịch cũ: hãy mở lại những người có lịch viết kiểu này để kiểm tra. Bản máy tính (macOS, Windows) chưa có bản sửa này.
+- **27/12/2026, Code.gs lên 1.14.3: dán lại Code.gs** theo bước 2–3 của mục 0. Bản này không còn để người ghi email "chưa có" hay dùng email chung ghi đè lên nhau khi nhập danh sách và khi ghép tab master; nếu từng nhập danh sách như vậy, hãy đếm lại xem có thiếu người không. Bản này cũng đọc đúng lịch viết tay như "Sáng T2-T6", "Thứ 2, 4, 6", "T2-T6 trừ T4"; trước đây các câu này bị đọc sai nên ngày kết thúc sai theo. Hồ sơ đã nhập giữ lịch cũ: hãy mở lại những người có lịch viết kiểu này để kiểm tra. Bản máy tính (macOS, Windows) chưa có bản sửa này.
 
 ---
 

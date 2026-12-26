@@ -22,6 +22,13 @@ Khoa Demo\t07/12/2026\tT2 → T6\t0\t12/02/2027
 Nhi Demo\t07/12/2026\tThứ 2, 4, 6\t2 buổi (3/12, 5/12)\t01/03/2027
 Tín <b>Demo</b>\t07/12/2026\tFull-time\t0\t12/02/2027
 '''
+# Google Sheet làm mất số 0 đầu; cột email ghi "chưa có" hoặc email chung của trường
+PEOPLE = '''Họ và tên\tSố điện thoại\tEmail\tNgày onboard\tLịch đăng ký
+An Demo\t901000001\tchưa có\t07/12/2026\tT2-T6
+Bình Demo\t901000002\tchưa có\t07/12/2026\tT2-T6
+Chi Demo\t901000003\tdaotao@truong.example\t07/12/2026\tT2-T6
+Dũng Demo\t901000004\tdaotao@truong.example\t07/12/2026\tT2-T6
+'''
 
 
 class Quiet(http.server.SimpleHTTPRequestHandler):
@@ -101,6 +108,23 @@ def main():
         expect('Sớm hơn 62 ngày' in result and 'Chưa đọc được lịch “Full-time”' in result, 'đối chiếu: chỉ ra dòng ghi sớm và dòng chưa đọc được')
         if args.anh:
             page.screenshot(path=str(args.anh / 'doi-chieu.png'), full_page=True)
+
+        page = open_app(1366, 860)
+        names = "() => JSON.parse(localStorage.getItem('tts-manager-v1')).interns.map((x) => x.name).sort().join()"
+        for again in (False, True):
+            page.goto(f'{home}#/interns')
+            page.wait_for_timeout(300)
+            page.click('[data-act=import-csv]')
+            page.fill('#csv-paste', PEOPLE + ('Hà Demo\t901000001\t\t14/12/2026\tSáng T2-T6\n' if again else ''))
+            preview = page.inner_text('#csv-preview')
+            if again:
+                expect('1 mới (Hà Demo), 4 trùng với hồ sơ đã có' in preview, 'nhập lần hai: nhận ra bốn người cũ, nêu tên người mới')
+                expect('Hà Demo (giống An Demo)' in preview, 'nhập lần hai: báo người cùng số điện thoại nhưng khác tên')
+                if args.anh:
+                    page.screenshot(path=str(args.anh / 'nhap-lan-hai.png'))
+            page.click('[data-yes]')
+            page.wait_for_timeout(600)
+            expect(page.evaluate(names) == 'An Demo,Bình Demo,Chi Demo,Dũng Demo' + (',Hà Demo' if again else ''), f'nhập lần {2 if again else 1}: đủ người, không ai bị ghi đè hay nhân đôi')
         browser.close()
     server.shutdown()
     print(f'{checks} phép thử, {len(problems)} chỗ hỏng')

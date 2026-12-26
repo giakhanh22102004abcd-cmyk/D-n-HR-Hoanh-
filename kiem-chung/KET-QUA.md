@@ -23,6 +23,7 @@ python -X utf8 -I cach-tinh-nhanh.py ngay-le-mac-dinh.json cach-tinh-nhanh.json
 - `bo-tinh-doc-lap.py`: bộ tính thứ hai, viết lại từ chữ của quy tắc (mục 3.3 bài Notion), dùng `datetime.date` của Python; so ba con số mỗi ca.
 - `ca-tinh-tay.js`: 6 ca có lời giải tay ở dưới.
 - `doc-lich.js`, `ca-o-viet-tay.js`: lịch và số buổi nhân sự gõ tay.
+- `nhap-bang.js`: nhập danh sách nhiều lần và ghép tab master, xem có ai bị mất, ghi đè hay nhân đôi.
 - `thu-giao-dien.py`: mở bản web bằng Chrome, nhập bảng, đối chiếu, thêm buổi nghỉ, xem ở cỡ điện thoại (cần `pip install playwright`).
 - `cach-tinh-nhanh.py`: đo sai số của bốn cách tính tay nhanh, dùng bộ tính độc lập làm chuẩn.
 - `ngay-le-mac-dinh.json`: danh sách ngày lễ mặc định, dùng chung cho các bộ tính (là dữ liệu đầu vào).
@@ -102,7 +103,29 @@ Các phép thử ở trên đưa thẳng lịch đã tích vào lõi tính, nên
 
 Số buổi viết tay cũng được đọc lại cho đúng: "1,5" từng thành 15, "2 buổi (3/12, 5/12)" từng thành 2.312.512. Nay là 2 và 2.
 
-Bản web và Code.gs 1.14.2 dùng chung bộ đọc này, `ca-o-viet-tay.js` kiểm tra ba bản khớp nhau. **Bản máy tính chưa có**: mã của bản đó không nằm trong kho này.
+Bản web và Code.gs dùng chung bộ đọc này từ bản 1.14.2, `ca-o-viet-tay.js` kiểm tra ba bản khớp nhau. **Bản máy tính chưa có**: mã của bản đó không nằm trong kho này.
+
+## Nhập danh sách và ghép tab master (27/12/2026)
+
+`nhap-bang.js` lấy nguyên hàm nhập trong `web/app.js` và bước ghép tab master trong `Code.gs`, rồi cho chạy trên bảng tính giả. Mỗi lần thử có 2–15 người, nhập một lần, vài tuần sau nhập lại bảng đã đổi lịch, thêm người, đảo dòng. Bảng có những chỗ hay gặp: ô email ghi "chưa có", email chung của trường, số điện thoại mất số 0 đầu, hai người dùng chung một số.
+
+| Bộ thử, 4.000 lần mỗi bộ | Bản | Người mất hồ sơ | Hồ sơ bị người khác ghi đè | Người có hai hồ sơ | Dòng tab master nối nhầm |
+|---|---|---|---|---|---|
+| Dùng khi sửa, 41.824 người | trước | 3.324 | 1.773 | 6.892 | 1.636 |
+| | sau | **0** | **0** | **0** | **0** |
+| Để riêng, 41.651 người | trước | 3.046 | 1.578 | 7.177 | 1.737 |
+| | sau | **0** | **0** | **0** | **0** |
+| Để riêng thứ hai, 43.046 người: có người đổi số, email, ngày vào làm, đổi tên; bảng khác dùng lại mã TTS001 | trước | 3.844 | 2.742 | 7.737 | 1.717 |
+| | sau | **0** | **0** | 1.857 | 19 |
+| Để riêng cuối, 44.104 người: cả đợt vào làm cùng ngày, chỉ 45 họ tên khác nhau | trước | 4.648 | 3.350 | 7.301 | 2.051 |
+| | sau | 24 | 145 | 1.039 | 181 |
+
+- Các bộ để riêng được khóa bằng commit trước khi chạy. Lần chạy đầu của ba bộ: mất 5, 12 và 87 người. Sau mỗi lần, cách ghép được sửa thêm rồi đo lại, nên số "sau" ở bảng trên không còn là lần chạy đầu. Riêng cột tab master được đo lần đầu bằng mã cuối cùng.
+- Người có hai hồ sơ ở hai bộ cuối phần lớn là người đổi tên. Bản xem trước đã báo 1.691 trên 1.857 và 983 trên 1.039 trường hợp; nó cũng nêu tên từng người mới.
+- 24 người còn mất: 17 người trùng cả họ tên lẫn mã TTS với người ở bảng khác, 6 người trùng cả họ tên, số điện thoại và ngày vào làm, 1 người trùng số điện thoại, mã và ngày.
+- Bản trước báo số người mới, người trùng khác với kết quả thật ở 1.484–1.691 lần nhập mỗi bộ. Bản này: 0.
+- Tỉ lệ ô "chưa có", email chung, trùng số là do nhóm đặt ra, không phải số đo trên bảng thật của doanh nghiệp.
+- Kết quả đầy đủ: `ket-qua-nhap-bang.json`.
 
 ## Danh sách ngày lễ mặc định so với văn bản
 

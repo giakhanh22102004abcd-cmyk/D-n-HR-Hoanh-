@@ -361,6 +361,77 @@
   function phoneKey(v) { return String(v || '').replace(/\D/g, '').replace(/^84/, '0'); }
   function validEmail(v) { return !v || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(v).trim()); }
 
+  /* ------------------------- Ghép dòng với hồ sơ ------------------------- */
+  /**
+   * Mỗi dòng trong bảng là hồ sơ nào đã có. Mỗi hồ sơ nhận nhiều nhất một dòng, nên không ai bị người khác ghi đè.
+   *   rows, recs: [{ id, name, phone, email, onboard }]
+   *   Trả về cho từng dòng: i = vị trí hồ sơ, dup = dòng phía trên ghi y người này,
+   *   near = hồ sơ giống nhưng chưa đủ chắc, twin = dòng phía trên giống nhưng chưa đủ chắc. Không có thì là -1.
+   * Chữ "chưa có", "-" và số điện thoại, email mà nhiều tên khác nhau cùng dùng (của trường, của người nhà) không phải bằng chứng.
+   * loose: khi ghép với tab master, chấp nhận thêm người đổi tên hoặc đổi ngày vào làm.
+   */
+  function matchRows(rows, recs, loose) {
+    function keys(x) {
+      return {
+        id: String(x.id || '').trim(), name: stripVN(x.name).replace(/[^a-z0-9]+/g, ' ').trim(), day: parseDate(x.onboard),
+        phone: String(x.phone || '').split(/[\/,;|\n]+/).map(function (v) { return phoneKey(normPhone(v)); }).filter(function (v) { return v.length >= 9; }),
+        mail: String(x.email || '').toLowerCase().split(/[\s,;|]+/).filter(function (v) { return v && validEmail(v); })
+      };
+    }
+    function prepare(list) {
+      var out = (list || []).map(keys);
+      out.forEach(function (x) { x.tel = x.phone; }); // giữ đủ số để báo hai tên dùng chung một số
+      ['phone', 'mail'].forEach(function (kind) {
+        var user = {}, many = {};
+        out.forEach(function (x) { x[kind].forEach(function (v) { if (v in user && user[v] !== x.name) many[v] = true; user[v] = x.name; }); });
+        out.forEach(function (x) { x[kind] = x[kind].filter(function (v) { return !many[v]; }); });
+      });
+      return out;
+    }
+    /** 1 = giống, -1 = khác, 0 = một bên không ghi */
+    function part(a, b, kind) {
+      if (!a[kind].length || !b[kind].length) return 0;
+      return a[kind].some(function (v) { return b[kind].indexOf(v) >= 0; }) ? 1 : -1;
+    }
+    /** So hai người: hit = cùng số hoặc email, not = số chỗ khác nhau (không kể tên), sum = giống trừ khác, ngày vào làm nhẹ bằng nửa các mục kia */
+    function compare(a, b) {
+      var p = part(a, b, 'phone'), m = part(a, b, 'mail'), d = !a.day || !b.day ? 0 : a.day === b.day ? 1 : -1;
+      var code = !a.id || !b.id || a.id.length > 12 || b.id.length > 12 ? 0 : a.id === b.id ? 1 : -1; // mã ngắn do người đặt
+      return { name: a.name !== '' && a.name === b.name, phone: p, mail: m, hit: p > 0 || m > 0, contactNot: p < 0 || m < 0, tel: part(a, b, 'tel') > 0, not: (p < 0) + (m < 0) + (d < 0) + (code < 0), sum: 2 * (p + m + code) + d };
+    }
+    var A = prepare(rows), B = prepare(recs), taken = {};
+    var out = A.map(function (a, r) {
+      var o = { i: -1, dup: -1, near: -1, twin: -1 };
+      for (var q = 0; q < r && o.dup < 0; q++) {
+        var c = compare(a, A[q]);
+        if (c.name && c.hit && !c.not) o.dup = q; else if ((c.name || c.tel) && o.twin < 0) o.twin = q;
+      }
+      return o;
+    });
+    var rules = [
+      // mã do ứng dụng đặt thì dài và không trùng; mã ngắn như TTS001 có thể được bảng khác dùng lại,
+      // nên phải cùng tên hoặc cùng số, email và nhiều nhất một chỗ khác nhau
+      function (c, a, b) {
+        if (a.id === '' || a.id !== b.id) return false;
+        return a.id.length > 12 ? c.name || c.hit || !c.contactNot : (c.name || c.hit) && !c.name + c.not < 2;
+      }
+    ];
+    [7, 6, 5, 4, 3, 2, 1].forEach(function (least) { rules.push(function (c) { return c.name && c.sum >= least; }); });
+    rules.push(function (c) { return c.name && !c.not; }, function (c) { return c.phone > 0 && c.mail > 0; });
+    if (loose) rules.push(function (c) { return c.name && (c.hit || !c.contactNot); }, function (c) { return c.hit; });
+    rules.forEach(function (rule) {
+      A.forEach(function (a, r) {
+        if (out[r].i >= 0 || out[r].dup >= 0) return;
+        for (var j = 0; j < B.length; j++) if (!taken[j] && rule(compare(a, B[j]), a, B[j])) { taken[j] = true; out[r].i = j; return; }
+      });
+    });
+    A.forEach(function (a, r) {
+      if (out[r].i >= 0 || out[r].dup >= 0) return;
+      for (var j = 0; j < B.length && out[r].near < 0; j++) { var c = compare(a, B[j]); if (c.name || c.hit || c.tel || (a.id !== '' && a.id === B[j].id)) out[r].near = j; }
+    });
+    return out;
+  }
+
   /* ------------------------- Nhật ký nghỉ / làm bù ------------------------- */
   var PART_LABEL = { SC: 'Cả ngày', S: 'Sáng', C: 'Chiều' };
   function formatLog(log) {
@@ -549,14 +620,14 @@
   }
 
   var api = {
-    VERSION: '1.8.1',
+    VERSION: '1.8.2',
     DAY_LABELS: DAY_LABELS, DAY_NAMES: DAY_NAMES, STATUS: STATUS, CHECKLIST: CHECKLIST, PART_LABEL: PART_LABEL,
     DEFAULT_HOLIDAYS: DEFAULT_HOLIDAYS,
     pad: pad, isISO: isISO, addDays: addDays, diffDays: diffDays, weekday: weekday, startOfWeek: startOfWeek,
     localISO: localISO, minISO: minISO, maxISO: maxISO, parseDate: parseDate, fmtDate: fmtDate, fmtShort: fmtShort, stripVN: stripVN,
     emptyGrid: emptyGrid, cloneGrid: cloneGrid, normGrid: normGrid, gridCount: gridCount, gridPreset: gridPreset,
     gridFromCount: gridFromCount, formatGrid: formatGrid, parseGrid: parseGrid,
-    normType: normType, normTrack: normTrack, normInt: normInt, normPhone: normPhone, phoneKey: phoneKey, validEmail: validEmail,
+    normType: normType, normTrack: normTrack, normInt: normInt, normPhone: normPhone, phoneKey: phoneKey, validEmail: validEmail, matchRows: matchRows,
     formatLog: formatLog, parseLog: parseLog, logTotals: logTotals, formatChecklist: formatChecklist, parseChecklist: parseChecklist,
     holidayMap: holidayMap, sessionsOn: sessionsOn, countSessions: countSessions, computeEndDate: computeEndDate,
     evaluate: evaluate, headcountForecast: headcountForecast
@@ -577,7 +648,7 @@
  *          → Triển khai → Ứng dụng web (Thực thi: Tôi · Quyền truy cập: Bất kỳ ai)
  * ========================================================================== */
 var E = TTSEngine;
-var GAS_VERSION = '1.14.2';
+var GAS_VERSION = '1.14.3';
 var SH = { TTS: 'Danh sách TTS', HOL: 'TTS - Ngày lễ', CFG: 'TTS - Cấu hình', DEL: '_TTS đã xoá', IMP: '_TTS master đã nhập', MDEL: '_TTS master đã xoá' };
 
 var COLS = [
@@ -1300,17 +1371,14 @@ function masterPre_(ss, tabName, data, tomb, now) {
   };
   // 1) dòng chưa có ID
   var cand = data.rows.filter(function (r) { return !ids[r.wire.id]; });
-  rows.forEach(function (R) {
-    if (R.id) return;
-    if (!R.name) { R.del = true; return; }
-    var p = E.phoneKey(R.mf.phone || ''), e = String(R.mf.email || '').toLowerCase(), nk = nameKey_(R.name), hit = -1;
-    for (var i = 0; i < cand.length && hit < 0; i++) {
-      var w = cand[i].wire, wp = E.phoneKey(w.phone), we = String(w.email || '').trim().toLowerCase();
-      if ((p && wp === p) || (e && we === e) || (nk === nameKey_(w.name) && (!(p || e) || !(wp || we)))) hit = i;
-    }
-    if (hit >= 0) { R.id = cand[hit].wire.id; R.writeId = true; ids[R.id] = R; cand.splice(hit, 1); }
-    else newWire(R, '');
+  var unlinked = rows.filter(function (R) { if (!R.id && !R.name) R.del = true; return !R.id && R.name; });
+  var found = E.matchRows(unlinked.map(function (R) { return { name: R.name, phone: R.mf.phone, email: R.mf.email, onboard: R.mf.onboard }; }),
+    cand.map(function (r) { return r.wire; }), true);
+  unlinked.forEach(function (R, k) {
+    var r = cand[found[k].i];
+    if (r) { R.id = r.wire.id; R.writeId = true; ids[R.id] = R; } else newWire(R, '');
   });
+  cand = cand.filter(function (r) { return !ids[r.wire.id]; });
   // 2) dòng đã có ID
   rows.forEach(function (R) {
     if (R.del || R.isNew) return;

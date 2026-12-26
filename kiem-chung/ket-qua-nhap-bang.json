@@ -1,0 +1,191 @@
+{
+ "mo_ta": "Mô phỏng nhập danh sách hai, ba lần và nối tab master lần đầu. Người, số điện thoại, email đều giả lập. Mã được lấy nguyên từ app.js và Code.gs.txt.",
+ "cot": {
+  "nguoi": "số người có trong các bảng",
+  "matNguoi": "người có trong bảng nhưng không còn hồ sơ nào",
+  "ghiDe": "lượt hồ sơ của người này bị người khác ghi đè",
+  "nhanDoi": "người có từ hai hồ sơ",
+  "nhanDoiCoBao": "trong đó, bản xem trước đã báo là giống người khác",
+  "bangCoMatNguoi": "số lần thử có ít nhất một người bị mất",
+  "xemTruocSai": "lần nhập mà bản xem trước báo khác kết quả thật",
+  "ghepNham": "dòng của tab master bị nối với hồ sơ của người khác",
+  "matNhatKy": "người đã có hồ sơ nhưng bị tạo hồ sơ mới, mất nhật ký cũ"
+ },
+ "bo": {
+  "dev": "dùng khi sửa",
+  "rieng": "để riêng, khóa trước khi sửa",
+  "doi": "để riêng thứ hai: giữa hai lần nhập có người đổi số, email, ngày vào làm, sửa tên; bảng khác dùng lại mã TTS001",
+  "dot": "để riêng cuối: cả đợt vào làm cùng ngày, nhiều người trùng tên"
+ },
+ "truoc_1.14.2": {
+  "dev": {
+   "nhap": {
+    "lanNhap": 8000,
+    "nguoi": 41824,
+    "matNguoi": 3324,
+    "ghiDe": 1773,
+    "nhanDoi": 6892,
+    "nhanDoiCoBao": 0,
+    "bangCoMatNguoi": 1272,
+    "xemTruocSai": 1620
+   },
+   "master": {
+    "lanGhep": 4000,
+    "dong": 42235,
+    "ghepNham": 1636,
+    "matNhatKy": 917
+   }
+  },
+  "rieng": {
+   "nhap": {
+    "lanNhap": 8000,
+    "nguoi": 41651,
+    "matNguoi": 3046,
+    "ghiDe": 1578,
+    "nhanDoi": 7177,
+    "nhanDoiCoBao": 0,
+    "bangCoMatNguoi": 1145,
+    "xemTruocSai": 1484
+   },
+   "master": {
+    "lanGhep": 4000,
+    "dong": 42301,
+    "ghepNham": 1737,
+    "matNhatKy": 1072
+   }
+  },
+  "doi": {
+   "nhap": {
+    "lanNhap": 8255,
+    "nguoi": 43046,
+    "matNguoi": 3844,
+    "ghiDe": 2742,
+    "nhanDoi": 7737,
+    "nhanDoiCoBao": 0,
+    "bangCoMatNguoi": 1354,
+    "xemTruocSai": 1691
+   },
+   "master": {
+    "lanGhep": 4000,
+    "dong": 41672,
+    "ghepNham": 1717,
+    "matNhatKy": 2145
+   }
+  },
+  "dot": {
+   "nhap": {
+    "lanNhap": 8421,
+    "nguoi": 44104,
+    "matNguoi": 4648,
+    "ghiDe": 3350,
+    "nhanDoi": 7301,
+    "nhanDoiCoBao": 0,
+    "bangCoMatNguoi": 1471,
+    "xemTruocSai": 1670
+   },
+   "master": {
+    "lanGhep": 4000,
+    "dong": 42257,
+    "ghepNham": 2051,
+    "matNhatKy": 1814
+   }
+  }
+ },
+ "sau_1.14.3": {
+  "dev": {
+   "nhap": {
+    "lanNhap": 8000,
+    "nguoi": 41824,
+    "matNguoi": 0,
+    "ghiDe": 0,
+    "nhanDoi": 0,
+    "nhanDoiCoBao": 0,
+    "bangCoMatNguoi": 0,
+    "xemTruocSai": 0
+   },
+   "master": {
+    "lanGhep": 4000,
+    "dong": 42235,
+    "ghepNham": 0,
+    "matNhatKy": 0
+   }
+  },
+  "rieng": {
+   "nhap": {
+    "lanNhap": 8000,
+    "nguoi": 41651,
+    "matNguoi": 0,
+    "ghiDe": 0,
+    "nhanDoi": 0,
+    "nhanDoiCoBao": 0,
+    "bangCoMatNguoi": 0,
+    "xemTruocSai": 0
+   },
+   "master": {
+    "lanGhep": 4000,
+    "dong": 42301,
+    "ghepNham": 0,
+    "matNhatKy": 0
+   }
+  },
+  "doi": {
+   "nhap": {
+    "lanNhap": 8255,
+    "nguoi": 43046,
+    "matNguoi": 0,
+    "ghiDe": 0,
+    "nhanDoi": 1857,
+    "nhanDoiCoBao": 1691,
+    "bangCoMatNguoi": 0,
+    "xemTruocSai": 0
+   },
+   "master": {
+    "lanGhep": 4000,
+    "dong": 41672,
+    "ghepNham": 19,
+    "matNhatKy": 1338
+   }
+  },
+  "dot": {
+   "nhap": {
+    "lanNhap": 8421,
+    "nguoi": 44104,
+    "matNguoi": 24,
+    "ghiDe": 145,
+    "nhanDoi": 1039,
+    "nhanDoiCoBao": 983,
+    "bangCoMatNguoi": 24,
+    "xemTruocSai": 0
+   },
+   "master": {
+    "lanGhep": 4000,
+    "dong": 42257,
+    "ghepNham": 181,
+    "matNhatKy": 914
+   }
+  }
+ },
+ "lan_chay_dau_cua_bo_de_rieng": {
+  "rieng": {
+   "nguoi": 41651,
+   "matNguoi": 5,
+   "ghiDe": 1,
+   "nhanDoi": 0
+  },
+  "doi": {
+   "nguoi": 43046,
+   "matNguoi": 12,
+   "ghiDe": 12,
+   "nhanDoi": 1832,
+   "nhanDoiCoBao": 1651
+  },
+  "dot": {
+   "nguoi": 44104,
+   "matNguoi": 87,
+   "ghiDe": 211,
+   "nhanDoi": 1038,
+   "nhanDoiCoBao": 979
+  },
+  "ghi_chu": "Sau mỗi lần chạy đầu, cách ghép được sửa thêm rồi đo lại. Phần tab master ở bốn bộ được đo lần đầu bằng mã cuối cùng."
+ }
+}

@@ -155,45 +155,176 @@
     }
     return parts.join(', ');
   }
-  /** Đọc lịch dạng chữ: "T2 S+C, T3 S", "T2-T6 cả ngày", "Thứ 7: chiều", "T2SC T4S"… */
+  /**
+   * Đọc lịch viết tay: "T2 S+C, T3 S", "Sáng thứ 2, 4, 6", "T2-T6 8h-12h", "T2 → T6 trừ T4", "Thứ Hai sáng, thứ Tư chiều"…
+   * Đọc nhầm một lịch là ra sai ngày kết thúc mà không ai biết. Vì vậy gặp chữ không hiểu, hay câu có hai cách hiểu, thì trả
+   * về null: hồ sơ hiện "Thiếu dữ liệu" và người dùng tự tích lịch.
+   */
   function parseGrid(text) {
     if (!text) return null;
     if (Array.isArray(text)) return normGrid(text);
-    var src = stripVN(text);
-    var g = emptyGrid();
-    var parts = src.split(/[,;\n|]+/);
-    var tokenRe = /(chu\s*nhat|cn|(?:thu|t)\s*([2-7]))(?:\s*(?:-|den|toi)\s*(chu\s*nhat|cn|(?:thu|t)\s*([2-7])))?|(ca\s*ngay|s\s*\+\s*c|sang|chieu|sc|cs|s|c)/g;
-    function dayIdx(full, num) {
-      if (!full) return -1;
-      if (/^c/.test(full)) return 6;
-      return (+num) - 2;
+    var full = String(text).normalize('NFC').toLowerCase(), src = stripVN(full), i = 0, bare = false;
+    if (/[+\-–—~\/&→>]\s*$/.test(src)) return null;               // câu bị cắt ngang: "T2 S+", "T2-"
+    var DAY = { hai: 0, ba: 1, tu: 2, nam: 3, sau: 4, bay: 5 }, ACCENT = { hai: 'hai', ba: 'ba', tu: 'tư', nam: 'năm', sau: 'sáu', bay: 'bảy' };
+    var TO = '(?:->|=>|→|~|[-–—]|den|toi)';
+    var CLOCK = '(\\d{1,2})(?:\\s*(?:h|gio|g)\\s*(\\d{2})?|:(\\d{2}))?\\s*(?:phut|ph|p)?', HOURS = new RegExp('^' + CLOCK + '\\s*' + TO + '\\s*' + CLOCK + '(?!\\d)');
+    function take(re) { var m = re.exec(src.slice(i)); if (m) i += m[0].length; return m; }
+    /** Một ngày. inList: đang ở trong một danh sách ("thứ 2, 4, tư") nên con số hay chữ đứng một mình cũng là ngày. */
+    function day(inList) {
+      var m = take(/^(?:chu\s*nhat|cn)(?![a-z])/);
+      bare = false;
+      if (m) return 6;
+      if ((m = take(/^(?:thu|t)\s*\.?\s*([2-7])(?!\d)/))) return m[1] - 2;
+      if ((m = take(/^thu\s*(hai|ba|tu|nam|sau|bay)(?![a-z])/))) return DAY[m[1]];
+      if (!inList || HOURS.test(src.slice(i)) && /[hg:]/.test(HOURS.exec(src.slice(i))[0])) return -1;
+      if ((m = take(/^([2-7])(?!\d|:\d\d|\s*(?:h(?![a-z])|g(?![a-z])|gio|b\b|buoi(?!\s*(?:sang|chieu))|ngay|tuan))/))) { bare = true; return m[1] - 2; }
+      m = /^(hai|ba|tu|nam|sau|bay)(?![a-z])/.exec(src.slice(i));
+      if (m && full.substr(i, m[1].length) === ACCENT[m[1]]) { i += m[1].length; bare = true; return DAY[m[1]]; }
+      return -1;
     }
-    parts.forEach(function (part) {
-      var pending = [], applied = false;
-      var m;
-      tokenRe.lastIndex = 0;
-      var flush = function () {
-        if (pending.length && !applied) pending.forEach(function (d) { g[d][0] = true; g[d][1] = true; });
-        pending = []; applied = false;
-      };
-      while ((m = tokenRe.exec(part))) {
-        if (m[1]) {
-          if (applied) { pending = []; applied = false; }
-          var a = dayIdx(m[1], m[2]);
-          var b = m[3] ? dayIdx(m[3], m[4]) : a;
-          if (a < 0) continue;
-          if (b < a) b = a;
-          for (var d = a; d <= b; d++) pending.push(d);
-        } else if (m[5] && pending.length) {
-          var t = m[5].replace(/\s+/g, '');
-          var morning = /cangay|s\+c|^sc$|^cs$|sang|^s$/.test(t);
-          var aft = /cangay|s\+c|^sc$|^cs$|chieu|^c$/.test(t);
-          pending.forEach(function (d) { if (morning) g[d][0] = true; if (aft) g[d][1] = true; });
-          applied = true;
-        }
+    /** Danh sách ngày: "T2-T6", "thứ 2, 4, 6", "T246". parts: số mục ngăn bằng dấu phẩy, "và"…; range: có khoảng ngày. */
+    function dayList() {
+      var from = i, d = day(false), m, back, next;
+      if (d < 0) {
+        m = /^t([2-7]{2,6})(?!\d)/.exec(src.slice(i));
+        if (!m || m[1] !== m[1].split('').sort().filter(function (c, k, a) { return c !== a[k - 1]; }).join('')) return null;
+        i += m[0].length;
+        return { days: m[1].split('').map(function (c) { return c - 2; }), parts: 1 };
       }
-      flush();
-    });
+      var out = { days: [d], parts: 1 };
+      for (;;) {
+        back = i;
+        if (take(/^[^\S\n]*(?:->|=>|→|~|[-–—]|den|toi)[^\S\n]*/) && full.slice(back, i).indexOf('tối') < 0 && (next = day(true)) >= 0) {
+          if (next <= d) { i = from; return null; }
+          for (d++; d <= next; d++) out.days.push(d);
+          d = next;
+          out.range = true;
+          continue;
+        }
+        i = back;
+        if (take(/^[^\S\n]*(?:[,\/&+.]|va(?![a-z]))?[^\S\n]*/) && i > back && (next = day(true)) >= 0) { out.days.push(d = next); out.parts++; out.unit = bare; continue; }
+        i = back;
+        return out;
+      }
+    }
+    /** Buổi: 1 sáng, 2 chiều, 3 cả ngày; 0 không phải buổi; -1 là giờ không xếp được vào sáng hay chiều. */
+    function part() {
+      var m = HOURS.exec(src.slice(i)), a, b;
+      if (m && /[hg:]/.test(m[0])) {
+        i += m[0].length;
+        a = +m[1] + (m[2] || m[3] || 0) / 60; b = +m[4] + (m[5] || m[6] || 0) / 60;
+        return b <= a || a < 6 || b > 19 ? -1 : b <= 13.5 && a < 12 ? 1 : a >= 11.5 ? 2 : a <= 10 && b >= 15 ? 3 : -1;
+      }
+      if (/[a-z]/.test(src.charAt(i - 1))) return 0;
+      if (take(/^(?:ca\s*ngay|nguyen\s*ngay|full\s*day|sang\s*(?:va|[+,\/&-])?\s*chieu|s\s*[+\/&-]\s*c|c\s*[+\/&-]\s*s|sc|cs)(?![a-z])/)) return 3;
+      if (take(/^(?:sang|am|s)(?![a-z])/)) return 1;
+      if (take(/^(?:chieu|pm|c)(?![a-z])/)) return 2;
+      return 0;
+    }
+
+    var seq = [], off = [], count = 0, countDays = 0, partTime = false, comma = false, colon = false, m, list, p, last;
+    function put(kind, value) {
+      last = seq[seq.length - 1];
+      if (last && last.kind === kind && kind === 'part') last.value |= value;
+      else if (last && last.kind === kind && kind === 'days') { last.value = last.value.concat(value.days); last.parts += value.parts; last.range = last.range || value.range; last.unit = false; }
+      else if (kind === 'days') seq.push({ kind: kind, value: value.days, parts: value.parts, range: value.range, unit: value.unit, comma: comma });
+      else if (!(kind === 'cut' && (!last || last.kind === 'cut'))) seq.push({ kind: kind, value: value, comma: comma, colon: colon });
+      comma = colon = false;
+    }
+    while (i < src.length) {
+      if (take(/^nghi\s*trua/)) { take(/^[\s:(]*(?:tu\s*)?/); m = HOURS.exec(src.slice(i)); if (m) i += m[0].length; continue; }
+      if ((m = take(/^(\d{1,2})\s*(?:buoi(?!\s*(?:sang|chieu))|b)(?:\s*(?:\/|mot|moi|1)?\s*tuan)?(?![a-z])/))) { count = +m[1]; continue; }
+      if ((m = take(/^(\d)\s*ngay\s*(?:\/|mot|moi|1)?\s*tuan(?![a-z])/))) { countDays = +m[1]; continue; }
+      if ((list = dayList())) { put('days', list); continue; }
+      if ((p = part())) { if (p < 0) return null; put('part', p); continue; }
+      if (/[a-z]/.test(src.charAt(i - 1)) && /[a-z]/.test(src.charAt(i))) return null;
+      if (take(/^(?:ngoai\s*tru|tru|nghi|off|khong(?:\s+(?:di|lam|hoc|co|dang\s*ky))*)(?![a-z])/)) { put('not'); continue; }
+      if (take(/^(?:\s*[;\n|]\s*|\.(?=\s|$))+/)) { put('cut'); continue; }
+      if (take(/^(?:part[\s-]*time|ban\s*thoi\s*gian)(?![a-z])/)) { partTime = true; continue; }
+      if (take(/^(?:full[\s-]*time|toan\s*thoi\s*gian|buoi|ca(?=\s*(?:sang|chieu))|cac|ngay|lich|dang\s*ky|lam|di|hoc|hang\s*tuan|trong\s*tuan|co\s*dinh|linh\s*(?:dong|hoat)|online|onl|offline|tai|cong\s*ty|van\s*phong|vp|remote|wfh|o|nha|du\s*kien|tts|vao)(?![a-z])/)) continue;
+      if (full.substr(i, 2) === 'từ' && take(/^tu(?![a-z])/)) continue;
+      if ((m = take(/^(?:[\s,:()\[\]\/&+\-–—*"'.]|va(?![a-z]))+/))) { comma = comma || /[,&+v]/.test(m[0]); colon = colon || /[:(]/.test(m[0]); continue; }
+      return null;                                               // chữ hay số không hiểu
+    }
+
+    // "trừ T4", "không đi chiều T5", "T3 nghỉ": lấy ra khỏi chuỗi, để dành trừ sau cùng.
+    for (var k = 0; k < seq.length; k++) {
+      if (seq[k].kind !== 'not') continue;
+      var a = k + 1, mask = 0, days = null;
+      if (seq[a] && seq[a].kind === 'part') mask = seq[a++].value;
+      if (seq[a] && seq[a].kind === 'days') {
+        days = seq[a++].value;
+        if (!mask && seq[a] && seq[a].kind === 'part' && !(seq[a + 1] && seq[a + 1].kind === 'days')) mask = seq[a++].value;
+        seq.splice(k, a - k);
+      } else {
+        if (mask || !seq[k - 1] || seq[k - 1].kind !== 'days' || seq[k - 1].parts > 1) return null;
+        days = seq[k - 1].value;
+        seq.splice(k - 1, 2);
+        k--;
+      }
+      off.push({ days: days, mask: mask || 3 });
+      k--;
+    }
+
+    // Mỗi đoạn hoặc viết ngày trước ("T2, T3 sáng; T4 chiều"), hoặc viết buổi trước ("Sáng T2, chiều T3").
+    var groups = [], seg = [], lone = 0, carried = 0, partFirst = false;
+    /**
+     * "T2-T6, T7 sáng", "T2, T3, T4, T5, T6, T7 sáng": chữ "sáng" chỉ cho T7 hay cho tất cả? Không đoán.
+     * "T2, T4, T7: sáng" và "T3,5,7 chiều" thì rõ là cho cả danh sách; buổi đứng trước ("Sáng T2, T4, T7") cũng vậy.
+     */
+    function unclear(x, part, before) {
+      var weekend = x.value.filter(function (d) { return d > 4; }).length;
+      return part.value !== 3 && x.parts > 1 && (x.range || !before && !part.colon && !x.unit && weekend && weekend < x.value.length);
+    }
+    function close() {
+      var n, step;
+      if (!seg.length) return true;
+      if (seg.length === 1) {
+        if (seg[0].kind === 'days') {
+          if (carried && unclear(seg[0], { value: carried }, true)) return false;
+          groups.push({ days: seg[0].value, mask: carried, from: seg[0], unsure: partFirst });
+          carried = 0;
+          return true;
+        }
+        last = groups[groups.length - 1];
+        if (last && !last.mask && !lone++) { last.mask = seg[0].value; return !unclear(last.from, seg[0]); }
+        if (carried) return false;
+        carried = seg[0].value;
+        return true;
+      }
+      if (seg.length === 3 && !carried && seg[0].kind === 'days' && seg[1].kind === 'part' && seg[2].kind === 'days' &&
+          seg[1].comma && !seg[2].comma && seg[2].parts === 1) {   // "T2-T6, sáng T7": hai vế, vế đầu cả ngày
+        groups.push({ days: seg[0].value, mask: 3 }, { days: seg[2].value, mask: seg[1].value });
+        return true;
+      }
+      if (seg.length % 2 || carried) return false;                // còn một ngày hay một buổi lẻ: có hai cách hiểu
+      step = seg[0].kind === 'days' ? 0 : 1;
+      partFirst = step === 1;
+      for (n = 0; n < seg.length; n += 2) {
+        if (seg[n + step].kind !== 'days' || seg[n + 1 - step].kind !== 'part' || unclear(seg[n + step], seg[n + 1 - step], step === 1)) return false;
+        groups.push({ days: seg[n + step].value, mask: seg[n + 1 - step].value });
+      }
+      return true;
+    }
+    for (k = 0; k <= seq.length; k++) {
+      if (k < seq.length && seq[k].kind !== 'cut') { seg.push(seq[k]); continue; }
+      if (!close()) return null;
+      seg = [];
+    }
+    // "T2-T6; T7 sáng": dòng không ghi buổi là cả ngày. Nhưng ngay dưới "Sáng: T2, T3" thì có thể vẫn là buổi sáng: không đoán.
+    if (carried || !groups.length || groups.some(function (x) { return !x.mask && x.unsure; })) return null;
+
+    var g = emptyGrid(), total, used;
+    groups.forEach(function (x) { x.days.forEach(function (d) { if (!x.mask || x.mask & 1) g[d][0] = true; if (!x.mask || x.mask & 2) g[d][1] = true; }); });
+    for (k = 0; k < off.length; k++) {
+      // "nghỉ T7, CN" thì không ngày nào trong lịch; "trừ T3, T4" thì cả hai. Nửa có nửa không là đã hiểu nhầm danh sách.
+      used = off[k].days.filter(function (d) { return g[d][0] || g[d][1]; }).length;
+      if (used && used < off[k].days.length) return null;
+      off[k].days.forEach(function (d) { if (off[k].mask & 1) g[d][0] = false; if (off[k].mask & 2) g[d][1] = false; });
+    }
+    total = gridCount(g);
+    used = g.filter(function (d) { return d[0] || d[1]; }).length;
+    if (count && count !== total || countDays && countDays !== used || partTime && total >= 10) return null;   // số buổi ghi kèm không khớp
     return normGrid(g);
   }
 
@@ -210,10 +341,12 @@
     if (/truong|school|lien\s*ket/.test(s)) return 'Trường';
     return 'Công ty';
   }
+  /** Số nguyên viết tay: "2 buổi (3/12, 5/12)" là 2, "1,5" làm tròn thành 2, "3+1" là 4. */
   function normInt(v, def) {
-    if (v === '' || v === null || v === undefined) return def === undefined ? 0 : def;
-    var n = parseInt(String(v).replace(/[^\d-]/g, ''), 10);
-    return isNaN(n) ? (def === undefined ? 0 : def) : n;
+    var s = v === null || v === undefined ? '' : String(v), m;
+    if (/^\s*\d+(?:\s*\+\s*\d+)+\s*$/.test(s)) return s.split('+').reduce(function (sum, x) { return sum + (+x); }, 0);
+    m = s.match(/-?\d+(?:[.,]\d+)?/);
+    return m ? Math.round(+m[0].replace(',', '.')) : def === undefined ? 0 : def;
   }
   function normPhone(v) {
     var s = String(v == null ? '' : v).trim();
@@ -416,7 +549,7 @@
   }
 
   var api = {
-    VERSION: '1.8.0',
+    VERSION: '1.8.1',
     DAY_LABELS: DAY_LABELS, DAY_NAMES: DAY_NAMES, STATUS: STATUS, CHECKLIST: CHECKLIST, PART_LABEL: PART_LABEL,
     DEFAULT_HOLIDAYS: DEFAULT_HOLIDAYS,
     pad: pad, isISO: isISO, addDays: addDays, diffDays: diffDays, weekday: weekday, startOfWeek: startOfWeek,
@@ -444,7 +577,7 @@
  *          → Triển khai → Ứng dụng web (Thực thi: Tôi · Quyền truy cập: Bất kỳ ai)
  * ========================================================================== */
 var E = TTSEngine;
-var GAS_VERSION = '1.14.1';
+var GAS_VERSION = '1.14.2';
 var SH = { TTS: 'Danh sách TTS', HOL: 'TTS - Ngày lễ', CFG: 'TTS - Cấu hình', DEL: '_TTS đã xoá', IMP: '_TTS master đã nhập', MDEL: '_TTS master đã xoá' };
 
 var COLS = [

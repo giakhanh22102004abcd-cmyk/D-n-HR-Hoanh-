@@ -1,5 +1,5 @@
 /* Service worker: chạy offline + thông báo cho bản web / iPhone */
-var CACHE = 'tts-manager-web-2.0.0';
+var CACHE = 'tts-manager-web-2.0.1';
 var SHELL = ['./', 'index.html', 'styles.css', 'engine.js', 'qr.js', 'app.js', 'boot.js', 'vn-date.js', 'manifest.webmanifest', 'Code.gs.txt',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/favicon.png',
   'fonts/be-vietnam-pro-latin-400-normal.woff2', 'fonts/be-vietnam-pro-latin-500-normal.woff2', 'fonts/be-vietnam-pro-latin-600-normal.woff2', 'fonts/be-vietnam-pro-latin-700-normal.woff2',

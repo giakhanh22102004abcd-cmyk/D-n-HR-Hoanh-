@@ -1,0 +1,70 @@
+{
+ "ngay": "2026-12-27",
+ "lenh": "node doc-lich.js ../web/engine.js",
+ "truoc": {
+  "loi_tinh": "web/engine.js, bản 1.8.0 (commit 4b5aed4)",
+  "phat_trien": {
+   "cau": 62,
+   "dung": 20,
+   "hoi_lai": 2,
+   "sai_trong_im_lang": 40,
+   "lech_ngay_ket_thuc": {
+    "so_cau": 30,
+    "trung_vi": 105,
+    "lon_nhat": 308
+   }
+  },
+  "de_rieng": {
+   "cau": 24,
+   "dung": 9,
+   "hoi_lai": 1,
+   "sai_trong_im_lang": 14,
+   "lech_ngay_ket_thuc": {
+    "so_cau": 11,
+    "trung_vi": 62,
+    "lon_nhat": 209
+   }
+  },
+  "ngau_nhien": {
+   "cau": 20000,
+   "dung": 4068,
+   "hoi_lai": 2155,
+   "sai_trong_im_lang": 13777,
+   "lech_ngay_ket_thuc": {
+    "so_cau": 13777,
+    "trung_vi": 80,
+    "lon_nhat": 571
+   }
+  }
+ },
+ "sau": {
+  "loi_tinh": "web/engine.js, bản 1.8.1",
+  "phat_trien": {
+   "cau": 62,
+   "dung": 62,
+   "hoi_lai": 0,
+   "sai_trong_im_lang": 0,
+   "lech_ngay_ket_thuc": {
+    "so_cau": 0
+   }
+  },
+  "de_rieng": {
+   "cau": 24,
+   "dung": 24,
+   "hoi_lai": 0,
+   "sai_trong_im_lang": 0,
+   "lech_ngay_ket_thuc": {
+    "so_cau": 0
+   }
+  },
+  "ngau_nhien": {
+   "cau": 20000,
+   "dung": 18395,
+   "hoi_lai": 1605,
+   "sai_trong_im_lang": 0,
+   "lech_ngay_ket_thuc": {
+    "so_cau": 0
+   }
+  }
+ }
+}

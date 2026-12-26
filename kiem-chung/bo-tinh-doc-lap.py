@@ -82,3 +82,4 @@ if __name__ == "__main__":
     tom = {k: {"khop": tong - len(v), "tong": tong} for k, v in lech.items()}
     json.dump({"tom_tat": tom, "lech": {k: v[:20] for k, v in lech.items()}}, open(out, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     print(json.dumps(tom, ensure_ascii=False))
+    sys.exit(1 if any(lech.values()) else 0)

@@ -24,10 +24,28 @@ Bảng ghi số ca khớp với bộ tính Python trong **20.000 ca mô phỏng*
 
 [Báo cáo tháng 12/2026](kiem-chung/KET-QUA.md) ghi nhận cả ba chỉ tiêu đều khớp ở bản web, bản máy tính và Apps Script sau khi sửa. Bộ tính Python đối chiếu từng trường với kết quả JavaScript. Cả hai dùng chung danh sách ngày nghỉ. Cần kiểm tra lịch áp dụng thực tế của doanh nghiệp trước khi sử dụng.
 
+### Lịch viết tay trong Google Sheets
+
+Ngày kết thúc chỉ đúng khi ứng dụng đọc đúng lịch. Bản trước đọc **"Sáng T2-T6"** thành cả ngày: vào làm 07/12/2026 thì báo kết thúc 12/02/2027, sớm hơn đúng quy định **62 ngày**. "Thứ 2, 4, 6" chỉ được tính ngày thứ Hai. Không có cảnh báo nào.
+
+| Đọc lịch viết tay, ngày 27/12/2026 | Bản trước | Bản này |
+| --- | ---: | ---: |
+| 62 câu dùng khi sửa: đọc sai mà không báo | 40 | **0** |
+| 24 câu để riêng: đọc sai mà không báo | 14 | **0** |
+| 18.395 câu sinh ngẫu nhiên: đọc sai mà không báo | 12.596 | **0** |
+
+Câu nào chưa đủ rõ, như "T2-T6, T7 sáng" hay "T2-T6 cách tuần", thì hồ sơ hiện "Thiếu dữ liệu" để nhân sự tự tích lịch. Các câu thử do nhóm viết và sinh ra, chưa đo trên Google Sheets thật của doanh nghiệp. [Cách đo và giới hạn](kiem-chung/KET-QUA.md#lịch-viết-tay-27122026).
+
 ## Cách kiểm chứng
 
+Chạy mọi phép kiểm chứng của cả ba bản lõi tính bằng một lệnh, cần Python 3.9 trở lên và Node.js:
+
+```sh
+python kiem-chung/chay-het.py
+```
+
 1. [Trình sinh ca](kiem-chung/tao-ca.py) dùng hạt giống cố định `20261207`. Bộ thử có lịch 1–14 buổi mỗi tuần, ngày nghỉ, buổi bù, trường hợp dừng sớm và hồ sơ theo quy định của trường.
-2. Xem [lõi web](web/engine.js) và [Code.gs 1.14.1](apps-script/Code.gs). Tìm `stopDate` để kiểm tra mốc dừng đếm, sau đó so với [cách tính viết riêng bằng Python](kiem-chung/bo-tinh-doc-lap.py).
+2. Xem [lõi web](web/engine.js) và [Code.gs 1.14.2](apps-script/Code.gs). Tìm `stopDate` để kiểm tra mốc dừng đếm, sau đó so với [cách tính viết riêng bằng Python](kiem-chung/bo-tinh-doc-lap.py).
 3. Từ thư mục gốc, chạy các lệnh bên dưới với Python 3 và Node.js. Các tệp đầu ra dùng dữ liệu mô phỏng. Bộ thử mặc định đối chiếu bản web. Kết quả ghi vào `ket-qua-web-local.json` để giữ nguyên [báo cáo gốc](kiem-chung/ket-qua.json).
 
 ```sh
@@ -118,6 +136,7 @@ Bản máy tính kiểm tra thay đổi khoảng **20 giây một lần** khi đ
 - Bản máy tính phục vụ mạng nội bộ, chưa có đăng nhập theo từng người. Không mở cổng ứng dụng ra Internet hoặc công khai dữ liệu nhân sự.
 - Bản web dùng [cơ chế lưu riêng](web/boot.js). Nếu hai nơi cùng sửa một ô, giá trị ghi sau được giữ lại.
 - Giao diện 2.0 đã có trên macOS. Bản Windows trong tài liệu vẫn sử dụng giao diện 1.14.
+- Bản sửa đọc lịch viết tay mới có ở bản web và Apps Script 1.14.2. Bản máy tính cần dựng lại mới có. Hồ sơ đã nhập trước đây giữ lịch đã đọc, vì vậy hãy kiểm tra lại những người có lịch viết kiểu "Sáng T2-T6".
 - [Báo cáo kiểm chứng](kiem-chung/KET-QUA.md) có thêm 6 ca tính tay, bảng đối chiếu từng cách tính tắt và các giả định về ngày nghỉ.
 
 [Hướng dẫn sử dụng](docs/HUONG-DAN.md) · [Mã kiểm chứng](kiem-chung/) · [Tài liệu kỹ thuật của bản trước](https://github.com/giakhanh22102004abcd-cmyk/D-n-HR-Hoanh-/blob/5ffd35931f748595f1c2be519a29f9c43e0cb39d/README.md)

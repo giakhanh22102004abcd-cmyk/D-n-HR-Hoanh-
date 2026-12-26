@@ -5,6 +5,12 @@ Mục đích: chứng minh ngày kết thúc và số buổi mà ứng dụng t�
 ## Cách chạy lại
 
 ```
+python chay-het.py
+```
+
+Lệnh trên chạy mọi phép kiểm chứng cho cả ba bản lõi tính. Chạy riêng từng bước:
+
+```
 python -I tao-ca.py 20000 ca.json
 node chay-loi-tinh.js ca.json ung-dung.json
 python -I bo-tinh-doc-lap.py ca.json ung-dung.json ngay-le-mac-dinh.json ket-qua.json
@@ -16,6 +22,8 @@ python -X utf8 -I cach-tinh-nhanh.py ngay-le-mac-dinh.json cach-tinh-nhanh.json
 - `chay-loi-tinh.js`: chạy lõi tính thật của ứng dụng. Mặc định là bản web (`web/engine.js` trên GitHub, `web-online/engine.js` trong thư mục dựng). Thêm tham số thứ ba để chạy lõi khác, kể cả Code.gs: `node chay-loi-tinh.js ca.json ung-dung.json ../apps-script/Code.gs`.
 - `bo-tinh-doc-lap.py`: bộ tính thứ hai, viết lại từ chữ của quy tắc (mục 3.3 bài Notion), dùng `datetime.date` của Python; so ba con số mỗi ca.
 - `ca-tinh-tay.js`: 6 ca có lời giải tay ở dưới.
+- `doc-lich.js`, `ca-o-viet-tay.js`: lịch và số buổi nhân sự gõ tay.
+- `thu-giao-dien.py`: mở bản web bằng Chrome, nhập bảng, đối chiếu, thêm buổi nghỉ, xem ở cỡ điện thoại (cần `pip install playwright`).
 - `cach-tinh-nhanh.py`: đo sai số của bốn cách tính tay nhanh, dùng bộ tính độc lập làm chuẩn.
 - `ngay-le-mac-dinh.json`: danh sách ngày lễ mặc định, dùng chung cho các bộ tính (là dữ liệu đầu vào).
 
@@ -60,6 +68,41 @@ Tập hồ sơ: 6 kiểu lịch đăng ký (toàn thời gian 10 buổi/tuần; 
 - Ghi **sớm hơn** là lỗi nặng hơn: thực tập sinh có thể được cho kết thúc khi chưa đủ 88 buổi.
 - Kiểm tay một hồ sơ: toàn thời gian, vào làm 07/12/2026. Đúng: 12/02/2027. Quên ngày lễ: 04/02/2027 (sớm 8 ngày). Ước theo tuần: 9 tuần → 07/02/2027 (sớm 5 ngày). Đếm từ hôm sau: 15/02/2027 (muộn 3 ngày). Có 3 nghỉ, 1 làm bù: đúng là 15/02/2027, quên tính thì ra 12/02/2027 (sớm 3 ngày).
 - Trang Đối chiếu trên bản web thử từng cách tắt này với ngày ghi trong Sheet và ghi "có thể …" ở dòng lệch.
+
+## Lịch viết tay (27/12/2026)
+
+Các phép thử ở trên đưa thẳng lịch đã tích vào lõi tính, nên không thấy một lỗi nằm ngay trước đó: đọc nhầm ô *Lịch đăng ký* mà nhân sự gõ tay. `doc-lich.js` đo riêng bước này. Mỗi câu rơi vào một trong ba nhóm: đọc đúng, hỏi lại (hồ sơ hiện "Thiếu dữ liệu"), hoặc **sai trong im lặng** (ra một lịch khác mà không ai được báo).
+
+| Bộ câu | Bản | Đúng | Hỏi lại câu đã rõ | Sai trong im lặng | Ngày kết thúc lệch, trung vị |
+|---|---|---|---|---|---|
+| 62 câu dùng khi sửa | trước | 20 | 2 | **40** | 105 ngày |
+| | sau | 62 | 0 | **0** | |
+| 24 câu để riêng | trước | 9 | 1 | **14** | 62 ngày |
+| | sau | 24 | 0 | **0** | |
+| 20.000 câu sinh ngẫu nhiên | trước | 4.068 | 2.155 | **13.777** | 80 ngày |
+| | sau | 18.395 | 1.605 | **0** | |
+
+- Bộ để riêng được viết và khóa bằng một commit trước khi chạy bộ đọc mới. Lần chạy đầu đúng 23 trên 24, một câu hỏi lại ("T3,5,7 buổi chiều"), không câu nào sai trong im lặng; câu đó được sửa sau.
+- Câu ngẫu nhiên là cùng một lịch viết theo nhiều kiểu: buổi đứng trước hay sau ngày, dấu nối, chữ số hay chữ, giờ đồng hồ, có dấu hay không dấu.
+- 1.605 câu ngẫu nhiên có hai cách hiểu, như "T2, T4, T7 sáng": buổi sáng cho cả ba ngày hay chỉ cho thứ Bảy? Bản này hỏi lại. Chỉ tính 18.395 câu còn lại thì bản trước sai trong im lặng 12.596 câu.
+- Độ lệch tính cho người vào làm 07/12/2026, cần 88 buổi.
+- Đủ 16.383 lịch tuần có thể có, viết ở dạng chuẩn `T2 S+C, T3 S`, đều đọc lại đúng.
+- Kết quả đầy đủ: `ket-qua-doc-lich.json`. Danh sách câu: `lich-viet-tay.json`.
+
+| Nhân sự viết | Bản trước hiểu là | Nay |
+|---|---|---|
+| Sáng T2-T6 | T2–T6 cả ngày | T2–T6 buổi sáng |
+| Thứ 2, 4, 6 | chỉ thứ Hai | thứ Hai, Tư, Sáu |
+| T2 → T6 | thứ Hai và thứ Sáu | T2–T6 |
+| T2-T6 8h-12h | T2–T6 cả ngày | T2–T6 buổi sáng |
+| T2-T6 trừ T4 | có cả thứ Tư | bỏ thứ Tư |
+| T2-T6, sáng T7 | T2–T6 và thứ Bảy, đều cả ngày | T2–T6 cả ngày, sáng thứ Bảy |
+| T2-T6, T7 sáng | T2–T6 cả ngày, sáng thứ Bảy | hỏi lại: có thể là sáng cả tuần |
+| T2-T6 cách tuần | T2–T6 mọi tuần | hỏi lại |
+
+Số buổi viết tay cũng được đọc lại cho đúng: "1,5" từng thành 15, "2 buổi (3/12, 5/12)" từng thành 2.312.512. Nay là 2 và 2.
+
+Bản web và Code.gs 1.14.2 dùng chung bộ đọc này, `ca-o-viet-tay.js` kiểm tra ba bản khớp nhau. **Bản máy tính chưa có**: mã của bản đó không nằm trong kho này.
 
 ## Danh sách ngày lễ mặc định so với văn bản
 
